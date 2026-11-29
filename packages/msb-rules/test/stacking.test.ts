@@ -3,6 +3,8 @@ import type { PendingDecision, ResolutionContext } from '@msb/engine';
 import { Direction, distance, hex, hexKey } from '@msb/hex';
 import {
   DEFAULT_CONFIG,
+  HIDDEN,
+  viewShip,
   canStack,
   cardsInSlot,
   createGame,
@@ -125,6 +127,14 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     a.program = { steer1: easePort(0), 'steer1+': easeStbd };
     const turned = run(s, (m) => steerShip(m, a));
     expect(turned).toEqual([{ type: 'ShipTurned', rule: '5.2', ship: 'A-ship', from: Direction.SW, to: Direction.SW, cause: 'steer' }]);
+  });
+
+  it('rivals see a stacked card when its Part is revealed, and not before', () => {
+    const s = start();
+    give(s, easePort(0), easePort(1));
+    s.ships['A-ship']!.program = { steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': easePort(1) };
+    Object.assign(s, { phase: 'resolving', part: 1 });
+    expect(viewShip(s, 'B', s.ships['A-ship']!).program).toEqual({ steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': HIDDEN });
   });
 
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {

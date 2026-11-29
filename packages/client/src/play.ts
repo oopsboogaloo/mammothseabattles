@@ -338,6 +338,12 @@ function renderShipBoard() {
             },
             // Dragged to another slot: the two swap (or it just moves, if that slot was empty). A stack doesn't move: tap it apart.
             top ? null : (slot) => {
+              // Onto a stack: this card stacks on it if it can, or else the stack goes back to the hand (no swap).
+              if (myShip()?.program[stackKey(slot)] !== undefined) {
+                act({ type: 'remove', ship: ship.id, slot: key });
+                placeCard(ship.id, slot, id);
+                return;
+              }
               const other = myShip()?.program[slot];
               act({ type: 'remove', ship: ship.id, slot: key });
               if (other) act({ type: 'remove', ship: ship.id, slot });
