@@ -446,8 +446,8 @@ Without the Points of Sail rule (§6.2), wind direction doesn't affect sailing:
 whatever the wind** (Dead Calm included, and no weather modifiers). She has no sail set, so she's at **No Sail** for that Part.
 - Rowing is ship movement like sailing: it **pushes** ships in the way and **rams** (1 DD to the first ship hit). ✅ *Designer (Q68): "ask the Vikings".*
 - **More rowing orders** *(designer, v0.154)*. Rowing **never turns the ship**: she keeps her heading.
-  - **Row Ahead 2**: **2 hexes** straight ahead, whatever the wind. ❓ *Assumed*: each hex is a rowing step, so she pushes and rams
-    at each, and stops where an obstacle stops her.
+  - **Row Ahead 2**: **2 hexes** straight ahead, whatever the wind. Each hex is a rowing step, so she pushes and rams at each, and
+    stops where an obstacle stops her. ✅ *Designer (v0.154).*
   - **Row Ahead to Port / to Starboard**: **1 hex diagonally forwards**, into the hex ahead on that side (for a ship heading north:
     north-west to port, north-east to starboard).
   - **Row Back to Port / to Starboard**: **1 hex diagonally backwards**, into the hex astern on that side (heading north: south-west
@@ -1073,7 +1073,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 ## Change log
 - v0.1 — skeleton created.
 - v0.154 — §6.1 new rowing orders (designer): **Row Ahead 2**, and **Row Ahead / Row Back to Port / Starboard** (1 hex diagonally,
-  heading unchanged); Row Ahead 2 pushes at each hex (❓ assumed). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
+  heading unchanged); Row Ahead 2 pushes at each hex (designer). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
   2 Anchor, 2 Row Ahead 2, 1 of each diagonal row (10 cards changed: 220, 260, 280, 340, 360b, 740, 760, 820, 860, 900). Designer
   to-do: reprint them.
 - v0.153 — Movement balance (designer): §3.4 **stacking**, up to 2 cards in a Sail or Steer slot: Steer turns add up, and two Half

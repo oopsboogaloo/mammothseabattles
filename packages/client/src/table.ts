@@ -111,8 +111,19 @@ export class Table {
     let down: { x: number; y: number } | null = null;
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    // A double click or double tap (two taps close together in time and place) puts the board back to its starting view.
+    let lastTap: { x: number; y: number; t: number } | null = null;
     el.addEventListener('pointerup', (e) => {
-      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) this.pick(e);
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          lastTap = null;
+          this.resetView();
+        } else {
+          lastTap = { x: e.clientX, y: e.clientY, t: now };
+          this.pick(e);
+        }
+      }
       down = null;
     });
     el.addEventListener('pointermove', (e) => {
