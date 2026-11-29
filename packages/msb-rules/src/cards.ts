@@ -3,7 +3,18 @@
  * The card list itself is content: it comes with the game setup (from `msb-data` in step P7).
  */
 
-export type SailOrder = 'half' | 'full' | 'anchor' | 'rowAhead' | 'rowBack';
+export type SailOrder =
+  | 'half'
+  | 'full'
+  | 'anchor'
+  | 'rowAhead'
+  | 'rowBack'
+  // v0.154: 2 hexes ahead, and 1 hex diagonally ahead or astern to port or starboard (heading unchanged).
+  | 'rowAhead2'
+  | 'rowAheadPort'
+  | 'rowAheadStbd'
+  | 'rowBackPort'
+  | 'rowBackStbd';
 export type SteerOrder = 'easePort' | 'easeStbd' | 'hardPort' | 'hardStbd' | 'hardAbout';
 export type ActionOrder = 'fire' | 'repair' | 'heal';
 

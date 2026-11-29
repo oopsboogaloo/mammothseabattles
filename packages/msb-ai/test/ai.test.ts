@@ -465,10 +465,10 @@ describe('discarding down to the hand limit (rules §5.1)', () => {
 
   it('drops repeats before a card that brings something new, and nothing when under the limit', () => {
     // Three Full Sail / Ease Port cards and a Row Back / Hard About one: a Full Sail / Ease Port card goes.
-    const hand = ['700', '720', '740', '360'];
+    const hand = ['700', '720', '960', '360'];
     const out = chooseDiscards(hand, 3, fresh, cards, BALANCED);
     expect(out).toHaveLength(1);
-    expect(['700', '720', '740']).toContain(out[0]);
+    expect(['700', '720', '960']).toContain(out[0]);
     expect(chooseDiscards(hand, 4, fresh, cards, BALANCED)).toEqual([]);
     expect(chooseDiscards(hand, 1, fresh, cards, BALANCED)).toHaveLength(3);
   });

@@ -68,8 +68,11 @@ const sticker = (id: string, row: SlotRow, onCard = false) => {
   if (ART_OUT_OF_DATE[id] !== row) return '';
   const [, b1] = BANDS[row];
   // On a hand card it covers the printed order's name, at the foot of the band.
-  const at = onCard ? `top:${((b1 - 0.095) * 100).toFixed(1)}%;height:8%` : '';
-  return `<span class="sticker ${onCard ? 'on-card' : ''}" style="${at}" title="New order (rules v0.153): the picture is out of date">${describeBand(id, row)}</span>`;
+  const at = onCard ? `top:${((b1 - 0.095) * 100).toFixed(1)}%;height:8%;` : '';
+  const text = describeBand(id, row);
+  // Long names ("Row Ahead Starboard") shrink to fit.
+  const fit = Math.min(1, 12 / text.length).toFixed(2);
+  return `<span class="sticker ${onCard ? 'on-card' : ''}" style="${at}--fit:${fit}" title="New order (rules v0.153–0.154): the picture is out of date">${text}</span>`;
 };
 const TIDE_NAME = { high: 'High', mid: 'Mid', low: 'Low' } as const;
 const STRENGTH_NAME: Record<string, string> = { deadCalm: 'Dead Calm', light: 'Light', firm: 'Firm', strong: 'Strong', gale: 'Gale', newFront: 'New Weather Front' };
@@ -700,7 +703,15 @@ function renderTable() {
 // ---------------- playback ----------------
 const MOVE_COLOUR = { sail: '#ffffff', row: '#ffe08a', push: '#ff9a3c', current: '#3fd4ff', drift: '#c9b8ff' } as const;
 const MOVE_WORD = { sail: 'sails', row: 'rows', push: '💥 pushed', current: '🌊 current', drift: '🌬 drifts' } as const;
-const ORDER_WORD: Record<string, string> = { none: 'No Sail', half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead', rowBack: 'Row Back' };
+const ORDER_WORD: Record<string, string> = {
+  none: 'No Sail', half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead', rowBack: 'Row Back',
+  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
+};
+/** Where each rowing order takes her, in words (§6.1): she keeps her heading. */
+const ROW_WAY: Record<string, string> = {
+  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
+  rowBackPort: 'backwards and to port', rowBackStbd: 'backwards and to starboard',
+};
 const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
 const turnWord = (from: Direction, to: Direction) => {
   const d = (to - from + 6) % 6;
@@ -1092,7 +1103,7 @@ function beatWhat(beat: Beat, before: BoardSnapshot, after: BoardSnapshot): stri
     const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')).length;
     const id = [card('sail'), after.revealed[ship]?.['sail+']].filter(Boolean).join(' + ');
     const dir = DIRECTION_NAMES[(before.ships[ship] as BoardSnapshot['ships'][string]).heading];
-    const main = `${shipName(ship)}: ${ORDER_WORD[set.order] ?? set.order}${id ? ` (card ${id})` : ''}${moved ? `: ${moved} hex${moved === 1 ? '' : 'es'}${set.order === 'rowBack' ? ' backwards' : ` ${dir}`}` : ': stays put'}`;
+    const main = `${shipName(ship)}: ${ORDER_WORD[set.order] ?? set.order}${id ? ` (card ${id})` : ''}${moved ? `: ${moved} hex${moved === 1 ? '' : 'es'} ${ROW_WAY[set.order] ?? dir}` : ': stays put'}`;
     return [main, ...others((e) => e.type === 'SailSet' || (e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')))].join(' · ');
   }
   if (beat.kind === 'steer') {
@@ -1116,7 +1127,7 @@ function beatWhy(beat: Beat, before: BoardSnapshot): string {
       const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === set.ship).length;
       const stop = beat.events.find((e) => e.type === 'ShipStopped' && e.ship === set.ship) as Extract<GameEvent, { type: 'ShipStopped' }> | undefined;
       const stopped = stop ? ` She was stopped by ${STOP_WORD[stop.by] ?? stop.by} after ${moved} hex${moved === 1 ? '' : 'es'} (§3.2.0).` : '';
-      if (set.order === 'rowAhead' || set.order === 'rowBack') return `Rowing ignores the wind: 1 hex ${set.order === 'rowBack' ? 'backwards' : 'forwards'} (§6.1).${stopped}`;
+      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
       if (set.order === 'anchor') return "Anchor: she doesn't move, and nothing can move her this Part (§6.1).";
       if (set.order === 'none') return "No Sail card in this Part's Move slot: she doesn't sail (§6.1).";
       const card = S().setup.weatherCards.find((w) => w.id === before.weather);

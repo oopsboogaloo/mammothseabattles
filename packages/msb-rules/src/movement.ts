@@ -6,7 +6,7 @@
 
 import { hex as makeHex, hexEquals, hexKey, neighbor, opposite, rotate, type Direction, type Hex } from '@msb/hex';
 import type { ResolutionContext } from '@msb/engine';
-import type { CommandCard, SteerOrder } from './cards';
+import type { CommandCard, SailOrder, SteerOrder } from './cards';
 import type { RulesConfig } from './config';
 import type { GameEvent, MoveCause, StopReason } from './events';
 import { sailDirection, sailMove, type Part, type SailLevel } from './sailing';
@@ -188,6 +188,20 @@ export function cardInSlot(state: GameState, ship: Ship, slot: string): CommandC
   return state.setup.commandCards.find((c) => c.id === id);
 }
 
+/**
+ * The rowing orders (§6.1): each step's direction, in 60° steps clockwise from her heading. She keeps her heading.
+ * Ahead = 0, astern = 3; to port is anticlockwise, so ahead-port = −1 and astern-port = −2.
+ */
+export const ROW_STEPS: Readonly<Partial<Record<SailOrder, readonly number[]>>> = {
+  rowAhead: [0],
+  rowBack: [3],
+  rowAhead2: [0, 0],
+  rowAheadPort: [-1],
+  rowAheadStbd: [1],
+  rowBackPort: [-2],
+  rowBackStbd: [2],
+};
+
 /** The cards in a slot, the stacked one too (§3.4, v0.153), unless the slot has a damage marker. */
 export function cardsInSlot(state: GameState, ship: Ship, slot: string): CommandCard[] {
   if (ship.blocked.includes(slot)) return [];
@@ -217,8 +231,10 @@ export function moveShip(m: MoveContext, ship: Ship): void {
   ship.sail = sail;
   ship.anchored = order === 'anchor';
   m.ctx.emit({ type: 'SailSet', rule: '6.1', ship: ship.id, sail, order: order ?? 'none' });
-  if (order === 'rowAhead' || order === 'rowBack') {
-    stepShip(m, ship, order === 'rowAhead' ? ship.heading : opposite(ship.heading), 'row');
+  const steps = order ? ROW_STEPS[order] : undefined;
+  if (steps) {
+    // Rowing ignores the wind and never turns her (§6.1): each step is one hex, at this angle from her heading.
+    for (const turn of steps) if (stepShip(m, ship, rotate(ship.heading, turn), 'row') !== 'moved') return;
     return;
   }
   if (sail === 'none') return;
