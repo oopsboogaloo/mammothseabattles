@@ -13,6 +13,11 @@ const SAIL: Readonly<Record<string, SailOrder>> = {
   Anchor: 'anchor',
   'Row Ahead 1': 'rowAhead',
   'Row Back 1': 'rowBack',
+  'Row Ahead 2': 'rowAhead2',
+  'Row Ahead Port': 'rowAheadPort',
+  'Row Ahead Starboard': 'rowAheadStbd',
+  'Row Back Port': 'rowBackPort',
+  'Row Back Starboard': 'rowBackStbd',
 };
 const STEER: Readonly<Record<string, SteerOrder>> = {
   'Ease Port': 'easePort',
@@ -61,7 +66,7 @@ const STRENGTH: Readonly<Record<string, WeatherCard['strength']>> = {
 const DIRECTION: Readonly<Record<string, Direction>> = { N: 0, NE: 1, SE: 2, S: 3, SW: 4, NW: 5 };
 
 /**
- * Command cards whose printed art shows an old order (rules v0.153 changed them): card → the row that changed. The game labels
+ * Command cards whose printed art shows an old order (rules v0.153 and v0.154 changed them): card → the row that changed. The game labels
  * that band with the order it has now, until the cards are reprinted.
  */
 export const ART_OUT_OF_DATE: Readonly<Record<string, 'sail' | 'steer'>> = {
@@ -71,6 +76,17 @@ export const ART_OUT_OF_DATE: Readonly<Record<string, 'sail' | 'steer'>> = {
   '680': 'steer',
   '940': 'steer',
   '960': 'steer',
+  // v0.154: the new Sail band.
+  '220': 'sail',
+  '260': 'sail',
+  '280': 'sail',
+  '340': 'sail',
+  '360b': 'sail',
+  '740': 'sail',
+  '760': 'sail',
+  '820': 'sail',
+  '860': 'sail',
+  '900': 'sail',
 };
 
 /** Cards left out of the weather deck for now (rules §3.5, v0.136): their rules aren't settled. */

@@ -122,8 +122,8 @@ small { font-size: max(11px, .85em); }
 .slot.filled { border: 0; background-color: #000; background-repeat: no-repeat; background-size: 108.7% var(--bs); background-position: 50% var(--bp); box-shadow: 0 2px 5px rgba(0,0,0,.45); }
 .slot.filled.stacked { overflow: hidden; }
 .slot .stack-top { position: absolute; left: 28%; right: 0; bottom: 0; height: 58%; border-radius: 3px; background-color: #000; background-repeat: no-repeat; background-size: 108.7% var(--bs); background-position: 50% var(--bp); box-shadow: 0 3px 7px rgba(0,0,0,.6); outline: 2px solid #f4d27a; }
-.sticker { position: absolute; left: 4%; right: 4%; bottom: 6%; display: flex; align-items: center; justify-content: center; font: 800 max(9px, calc(.95 * var(--u))) var(--serif); color: #3a2a1c; background: #f8e7a8; border: 1px dashed #8a6a2a; border-radius: 3px; transform: rotate(-2deg); pointer-events: none; white-space: nowrap; overflow: hidden; }
-.sticker.on-card { bottom: auto; left: 6%; right: 6%; font-size: max(9px, calc(var(--cw) / 10.5)); text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.sticker { position: absolute; left: 4%; right: 4%; bottom: 6%; display: flex; align-items: center; justify-content: center; font: 800 max(9px, calc(.95 * var(--u))) var(--serif); line-height: 1.05; padding: .1em .2em; text-align: center; color: #3a2a1c; background: #f8e7a8; border: 1px dashed #8a6a2a; border-radius: 3px; transform: rotate(-2deg); pointer-events: none; overflow: hidden; }
+.sticker.on-card { white-space: nowrap; padding: 0; bottom: auto; left: 6%; right: 6%; font-size: max(7px, calc(var(--cw) / 10.5 * var(--fit, 1))); text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .slot.filled .init { position: absolute; right: .25em; top: .15em; font: 800 max(11px, calc(1.2 * var(--u))) var(--serif); color: #111; background: rgba(255,255,255,.75); border-radius: 4px; padding: 0 .25em; }
 .slot.target { outline: 3px solid var(--gold); outline-offset: 1px; animation: pulse .9s infinite alternate; }
 .slot.hover { outline: 4px solid #fff; }

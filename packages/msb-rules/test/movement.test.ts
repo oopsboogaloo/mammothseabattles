@@ -155,6 +155,31 @@ describe('rowing and Anchor (rules §6.1)', () => {
     expect(pos(s, 'A-ship')).toEqual(O);
   });
 
+  it('Row Ahead 2 and the diagonal rows (v0.154): whatever the wind, and she keeps her heading', () => {
+    const extra: CommandCard[] = (['rowAhead2', 'rowAheadPort', 'rowAheadStbd', 'rowBackPort', 'rowBackStbd'] as const).map((sail, i) => ({
+      id: `x${i}`, initiative: 50 + i, sail, steer: 'easePort', action: 'fire', octopus: 0,
+    }));
+    // From heading NE: ahead-port is N, ahead-starboard SE, astern-port NW, astern-starboard S.
+    for (const [i, want] of [[0, neighbor(neighbor(O, NE), NE)], [1, neighbor(O, N)], [2, neighbor(O, SE)], [3, neighbor(O, NW)], [4, neighbor(O, S)]] as const) {
+      const s = game3(map());
+      (s.setup as unknown as { commandCards: CommandCard[] }).commandCards = [...TEST_CARDS, ...extra];
+      setWeather(s, 'deadCalm');
+      place(s, 'A-ship', O, NE);
+      s.ships['A-ship']!.program = { sail1: `x${i}` };
+      const events = run(s, (m) => moveShip(m, s.ships['A-ship']!));
+      expect(pos(s, 'A-ship')).toEqual(want);
+      expect(s.ships['A-ship']!.heading).toBe(NE);
+      expect(events.filter((e) => e.type === 'ShipMoved').every((e) => (e as { cause: string }).cause === 'row')).toBe(true);
+    }
+    // Row Ahead 2 stops at an obstacle after the first hex.
+    const s = game3(map({ [hexKey(neighbor(neighbor(O, NE), NE))]: { terrain: 'beach' } }));
+    (s.setup as unknown as { commandCards: CommandCard[] }).commandCards = [...TEST_CARDS, ...extra];
+    place(s, 'A-ship', O, NE);
+    s.ships['A-ship']!.program = { sail1: 'x0' };
+    run(s, (m) => moveShip(m, s.ships['A-ship']!), NO_DAMAGE);
+    expect(pos(s, 'A-ship')).toEqual(neighbor(O, NE));
+  });
+
   it('an anchored ship doesn’t drift, can’t be pushed, stops the rammer and takes the ram damage; she still turns', () => {
     const s = game3(map());
     setWeather(s, 'gale', N);

@@ -55,7 +55,7 @@ describe('card data files', () => {
     for (const r of rows) {
       expect(Number.isInteger(Number(r.initiative)) && Number(r.initiative) > 0, `initiative of ${r.id}`).toBe(true);
       expect(['0', '1', '2', '3'], `octopus icons of ${r.id}`).toContain(r.octopus_icons);
-      expect(['Anchor', 'Row Ahead 1', 'Row Back 1', 'Half Sail', 'Full Sail'], `sail order of ${r.id}`).toContain(r.sail_order);
+      expect(['Anchor', 'Row Ahead 1', 'Row Back 1', 'Row Ahead 2', 'Row Ahead Port', 'Row Ahead Starboard', 'Row Back Port', 'Row Back Starboard', 'Half Sail', 'Full Sail'], `sail order of ${r.id}`).toContain(r.sail_order);
       expect(['Ease Port', 'Ease Starboard', 'Hard to Port', 'Hard to Starboard', 'Hard About'], `steer order of ${r.id}`).toContain(r.steer_order);
       expect(['Fire Cannons', 'Heal', 'Repair'], `action order of ${r.id}`).toContain(r.action_order);
       expect(validCopies(r.copies), `copies of ${r.id}`).toBe(true);

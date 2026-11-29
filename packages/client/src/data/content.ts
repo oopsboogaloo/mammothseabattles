@@ -3,10 +3,10 @@
  * In M1 this moves to msb-data with schema validation (web-spec §5).
  */
 import type { Direction } from '@msb/hex';
-import type { WindStrength } from '@msb/msb-rules';
+import type { SailOrder as SailOrderOf, WindStrength } from '@msb/msb-rules';
 
 /** Blue band. Anchor, Row Ahead 1 and Row Back 1 are on the art but not yet in rules.md (see mock-up README). */
-export type SailOrder = 'half' | 'full' | 'anchor' | 'rowAhead' | 'rowBack';
+export type SailOrder = SailOrderOf;
 export type SteerOrder = 'easePort' | 'easeStbd' | 'hardPort' | 'hardStbd' | 'hardAbout';
 export type ActionOrder = 'fire' | 'heal' | 'repair';
 
@@ -52,6 +52,7 @@ export const cardArt = (id: string): string => `art/cards/${id}.webp`;
 
 export const SAIL_LABEL: Record<SailOrder, string> = {
   half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead 1', rowBack: 'Row Back 1',
+  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead Port', rowAheadStbd: 'Row Ahead Starboard', rowBackPort: 'Row Back Port', rowBackStbd: 'Row Back Starboard',
 };
 export const STEER_LABEL: Record<SteerOrder, string> = {
   easePort: 'Ease Port', easeStbd: 'Ease Starboard', hardPort: 'Hard to Port', hardStbd: 'Hard to Starboard', hardAbout: 'Hard About',

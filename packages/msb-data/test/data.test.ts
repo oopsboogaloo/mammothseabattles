@@ -60,9 +60,13 @@ describe('command cards (rules §3.3)', () => {
     const cards = commandCards();
     expect(cards).toHaveLength(45);
     expect(() => validateCards(cards)).not.toThrow();
-    expect(cards.find((c) => c.id === '360b')).toMatchObject({ initiative: 380, sail: 'rowAhead', steer: 'hardAbout', action: 'repair' });
+    expect(cards.find((c) => c.id === '360b')).toMatchObject({ initiative: 380, sail: 'rowAhead2', steer: 'hardAbout', action: 'repair' });
     expect(INITIATIVE_OVERRIDES).toEqual({ '360b': 380 });
-    expect(new Set(cards.map((c) => c.sail))).toEqual(new Set(['half', 'full', 'anchor', 'rowAhead', 'rowBack']));
+    // The Sail band (v0.154): 19 Half, 10 Full, 4 + 4 Row, 2 Anchor, 2 Row Ahead 2, one of each diagonal row.
+    const count = (sail: string) => cards.filter((c) => c.sail === sail).length;
+    expect(Object.fromEntries([...new Set(cards.map((c) => c.sail))].sort().map((s) => [s, count(s)]))).toEqual({
+      anchor: 2, full: 10, half: 19, rowAhead: 4, rowAhead2: 2, rowAheadPort: 1, rowAheadStbd: 1, rowBack: 4, rowBackPort: 1, rowBackStbd: 1,
+    });
   });
 
   it('expands copies and rejects unknown orders', () => {
