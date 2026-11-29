@@ -453,6 +453,9 @@ whatever the wind** (Dead Calm included, and no weather modifiers). She has no s
   - **Row Back to Port / to Starboard**: **1 hex diagonally backwards**, into the hex astern on that side (heading north: south-west
     to port, south-east to starboard).
 
+  - **Through a cave** *(designer, v0.154)*: rowing doesn't turn her, but a cave exit still does (§3.2.2). The rest of a Row Ahead 2
+    then follows her new heading, as a sail move would.
+
   Sail band of the 45-card deck (v0.154): **19 Half Sail, 10 Full Sail, 4 Row Ahead 1, 4 Row Back 1, 2 Anchor, 2 Row Ahead 2**, and
   **one each** of Row Ahead to Port, Row Ahead to Starboard, Row Back to Port, Row Back to Starboard.
 
@@ -1073,7 +1076,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 ## Change log
 - v0.1 — skeleton created.
 - v0.154 — §6.1 new rowing orders (designer): **Row Ahead 2**, and **Row Ahead / Row Back to Port / Starboard** (1 hex diagonally,
-  heading unchanged); Row Ahead 2 pushes at each hex (designer). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
+  heading unchanged); Row Ahead 2 pushes at each hex, and after a cave follows the exit's heading (designer). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
   2 Anchor, 2 Row Ahead 2, 1 of each diagonal row (10 cards changed: 220, 260, 280, 340, 360b, 740, 760, 820, 860, 900). Designer
   to-do: reprint them.
 - v0.153 — Movement balance (designer): §3.4 **stacking**, up to 2 cards in a Sail or Steer slot: Steer turns add up, and two Half
