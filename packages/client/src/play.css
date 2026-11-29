@@ -114,6 +114,8 @@
 #replay .rp-band { width: max(84px, calc(11 * var(--u))); aspect-ratio: 2.33; border-radius: 4px; background-color: #000; background-repeat: no-repeat; background-size: 108.7% var(--bs); background-position: 50% var(--bp); box-shadow: 0 2px 5px rgba(0,0,0,.45); display: grid; place-items: center; }
 #replay .rp-band.empty { background: rgba(0,0,0,.25); border: 1px dashed rgba(240,220,180,.35); color: #e9d8b5; }
 #replay .rp-band.on { outline: 3px solid var(--gold); outline-offset: 2px; }
+#replay .rp-band.stacked { position: relative; overflow: hidden; }
+#replay .rp-band.rp-top { position: absolute; width: 72%; height: 58%; aspect-ratio: auto; right: 0; bottom: 0; outline: 2px solid #f4d27a; }
 #replay .rp-text { grid-area: text; min-width: 0; display: grid; gap: calc(.3 * var(--u)); align-content: center; }
 #replay .rp-title { font: 800 max(15px, calc(1.9 * var(--u))) Georgia, serif; }
 #replay .rp-what { font-size: max(13px, calc(1.5 * var(--u))); }

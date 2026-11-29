@@ -17,6 +17,23 @@ export type ProgramAction =
   | { readonly type: 'discard'; readonly ship: string; readonly card: string }
   | { readonly type: 'ready' };
 
+/** Where a second card stacked on a slot is kept (§3.4, v0.153): `steer1+` is the card on top of `steer1`. */
+export const stackKey = (slot: string): string => `${slot}+`;
+
+/**
+ * §3.4 (v0.153): may this card go on top of the one already in this slot? Only in a Sail or Steer slot, one extra card, and in a
+ * Sail slot only Half Sail on Half Sail (together they make Full Sail). Steer cards stack freely: their turns add up.
+ */
+export function canStack(state: GameState, ship: Ship, slot: string, card: string, config: RulesConfig): boolean {
+  if (!config.stackCards || ship.blocked.includes(slot)) return false;
+  const under = ship.program[slot];
+  if (under === undefined || ship.program[stackKey(slot)] !== undefined) return false;
+  if (slot.startsWith('steer')) return true;
+  if (!slot.startsWith('sail')) return false;
+  const sailOf = (id: string) => state.setup.commandCards.find((c) => c.id === id)?.sail;
+  return sailOf(under) === 'half' && sailOf(card) === 'half';
+}
+
 /** Ships a player programs: her own, afloat (sunk ships wait for Upkeep, §7.8). */
 export function programmableShips(state: GameState, player: PlayerId): Ship[] {
   return (state.players[player] as { ships: string[] }).ships.map((id) => state.ships[id] as Ship).filter((s) => s.status === 'afloat' && !s.refitting); // refitting ships can't do anything (§7.7)
@@ -41,8 +58,9 @@ export function programmingActions(state: GameState, player: PlayerId, config: R
       for (const card of ship.hand) actions.push({ type: 'place', ship: ship.id, slot, card });
     }
     for (const slot of SLOT_KEYS) {
-      if (ship.program[slot] !== undefined) actions.push({ type: 'remove', ship: ship.id, slot });
+      for (const card of ship.hand) if (canStack(state, ship, slot, card, config)) actions.push({ type: 'place', ship: ship.id, slot: stackKey(slot), card });
     }
+    for (const slot of Object.keys(ship.program)) actions.push({ type: 'remove', ship: ship.id, slot });
     if (mustDiscard(ship, config)) {
       canReady = false;
       for (const card of ship.hand) actions.push({ type: 'discard', ship: ship.id, card });
@@ -60,6 +78,12 @@ export function applyProgramming(state: GameState, action: Exclude<ProgramAction
     ship.program = { ...ship.program, [action.slot]: action.card };
   } else if (action.type === 'remove') {
     const { [action.slot]: card, ...rest } = ship.program;
+    // Taking back the bottom card of a stack: the one on top takes its place.
+    const top = rest[stackKey(action.slot)];
+    if (top !== undefined) {
+      delete rest[stackKey(action.slot)];
+      rest[action.slot] = top;
+    }
     ship.program = rest;
     ship.hand = [...ship.hand, card as string];
   } else {
@@ -83,10 +107,7 @@ export function drawCards(state: GameState, ship: Ship): number {
 export function returnUsedCards(state: GameState): void {
   const used = [...state.discards];
   for (const ship of Object.values(state.ships)) {
-    for (const slot of SLOT_KEYS) {
-      const card = ship.program[slot];
-      if (card !== undefined) used.push(card);
-    }
+    used.push(...Object.values(ship.program)); // stacked cards too (§3.4)
     ship.program = {};
   }
   const rng = new Rng(state.rng);

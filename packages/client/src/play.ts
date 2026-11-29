@@ -14,6 +14,7 @@ import {
   isLand,
   parseHexKey,
   SLOT_KEYS,
+  stackKey,
   pointOfSail,
   sailMove,
   turnReplay,
@@ -31,7 +32,7 @@ import {
   type Slot,
   type SlotRow,
 } from '@msb/msb-rules';
-import { prototypeSetup } from '@msb/msb-data';
+import { ART_OUT_OF_DATE, prototypeSetup } from '@msb/msb-data';
 import type { AiLevel, Personality } from '@msb/msb-ai';
 import { askAi } from './ai';
 import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt, weatherArt } from './data/content';
@@ -61,6 +62,14 @@ const bandStyle = (row: SlotRow, id: string) => {
   const [b0, b1] = BANDS[row];
   const band = b1 - b0;
   return `background-image:url(${cardArt(id)});--bs:${(100 / band).toFixed(1)}%;--bp:${((b0 / (1 - band)) * 100).toFixed(1)}%`;
+};
+/** A label over a band whose printed art is out of date (rules v0.153): what the card says now. */
+const sticker = (id: string, row: SlotRow, onCard = false) => {
+  if (ART_OUT_OF_DATE[id] !== row) return '';
+  const [, b1] = BANDS[row];
+  // On a hand card it covers the printed order's name, at the foot of the band.
+  const at = onCard ? `top:${((b1 - 0.095) * 100).toFixed(1)}%;height:8%` : '';
+  return `<span class="sticker ${onCard ? 'on-card' : ''}" style="${at}" title="New order (rules v0.153): the picture is out of date">${describeBand(id, row)}</span>`;
 };
 const TIDE_NAME = { high: 'High', mid: 'Mid', low: 'Low' } as const;
 const STRENGTH_NAME: Record<string, string> = { deadCalm: 'Dead Calm', light: 'Light', firm: 'Firm', strong: 'Strong', gale: 'Gale', newFront: 'New Weather Front' };
@@ -279,7 +288,8 @@ function renderProgramming() {
   $('#clear').onclick = () => {
     const ship = myShip();
     if (!ship) return;
-    for (const slot of SLOT_KEYS) if (ship.program[slot] !== undefined) takeBack(ship.id, slot);
+    // Stacked cards first, so each card flies back from its own place.
+    for (const slot of Object.keys(ship.program).sort((a, b) => Number(b.endsWith('+')) - Number(a.endsWith('+')))) takeBack(ship.id, slot);
     selectedCard = null;
     renderProgramming();
   };
@@ -303,22 +313,37 @@ function renderShipBoard() {
         b.classList.add('damaged');
         b.title = 'Damaged: unusable until repaired';
       } else if (id) {
+        // A second card stacked on this one (§3.4, v0.153) shows as a smaller band over its lower half.
+        const top = ship.program[stackKey(key)];
         b.classList.add('filled');
+        if (top) b.classList.add('stacked');
+        if (selectedCard && canStackHere(key, selectedCard)) b.classList.add('target');
         b.setAttribute('style', bandStyle(row, id));
-        b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>`;
-        b.title = describeBand(id, row);
+        b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${sticker(id, row)}${
+          top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span>${sticker(top, row)}</span>` : ''
+        }`;
+        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ' = Full Sail' : ''}` : describeBand(id, row);
         if (programmable)
           dragSource(
             b,
-            // Tap: with a card selected, it replaces this one; otherwise this one goes back to the hand.
+            // Tap: with a card selected, it stacks on this one if it can, or else replaces it; otherwise the top card goes back.
             () => {
-              if (selectedCard) placeCard(ship.id, key, selectedCard);
-              else takeBack(ship.id, key);
+              if (selectedCard) {
+                const from = document.querySelector(`#hand .card[data-card="${selectedCard}"]`)?.getBoundingClientRect();
+                if (from) flights.push({ card: selectedCard, from, to: `#shipboard .slot[data-slot="${key}"]` });
+                placeCard(ship.id, key, selectedCard);
+              } else takeBack(ship.id, top ? stackKey(key) : key);
               selectedCard = null;
               renderProgramming();
             },
-            // Dragged to another slot: the two swap (or it just moves, if that slot was empty).
-            (slot) => {
+            // Dragged to another slot: the two swap (or it just moves, if that slot was empty). A stack doesn't move: tap it apart.
+            top ? null : (slot) => {
+              // Onto a stack: this card stacks on it if it can, or else the stack goes back to the hand (no swap).
+              if (myShip()?.program[stackKey(slot)] !== undefined) {
+                act({ type: 'remove', ship: ship.id, slot: key });
+                placeCard(ship.id, slot, id);
+                return;
+              }
               const other = myShip()?.program[slot];
               act({ type: 'remove', ship: ship.id, slot: key });
               if (other) act({ type: 'remove', ship: ship.id, slot });
@@ -379,8 +404,8 @@ function renderHand() {
   const legal = S().legal(viewer as string);
   const discarding = legal.some((a) => a.type === 'discard');
   const hand = ship.hand;
-  const placed = SLOT_KEYS.filter((k) => ship.program[k] !== undefined).length;
-  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap cards to discard</b> (${hand.length})` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap`}</div>`;
+  const placed = Object.keys(ship.program).length;
+  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap cards to discard</b> (${hand.length})` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail)`}</div>`;
   const W = el.clientWidth || 600, H = el.clientHeight || 200;
   const n = hand.length;
   // A big hand shows a window of cards spread out; the others bunch up at the sides, with ‹ › to move the window.
@@ -401,7 +426,7 @@ function renderHand() {
   const lastX = x0 + left * bunch + (shown - 1) * step;
   hand.forEach((id, i) => {
     const inView = i >= left && i < left + shown;
-    const c = h(`<button class="card ${selectedCard === id ? 'sel' : ''} ${inView ? '' : 'bunched'}" style="background-image:url(${cardArt(id)}),url(art/cards/back.webp)" data-card="${id}" aria-label="Card ${cards.get(id)?.initiative}"></button>`);
+    const c = h(`<button class="card ${selectedCard === id ? 'sel' : ''} ${inView ? '' : 'bunched'}" style="background-image:url(${cardArt(id)}),url(art/cards/back.webp)" data-card="${id}" aria-label="Card ${cards.get(id)?.initiative}">${sticker(id, 'sail', true)}${sticker(id, 'steer', true)}</button>`);
     c.title = `${cards.get(id)?.initiative}: ${describeBand(id, 'sail')} / ${describeBand(id, 'steer')} / ${describeBand(id, 'action')}`;
     const k = i - left;
     const t = inView && shown > 1 ? k / (shown - 1) - 0.5 : 0;
@@ -452,7 +477,8 @@ let flights: { card: string; from: DOMRect; to: string }[] = [];
 const SWOOSH_MS = 500;
 
 function slotRect(slot: string): DOMRect | undefined {
-  return document.querySelector(`#shipboard .slot[data-slot="${slot}"]`)?.getBoundingClientRect();
+  // A stacked card (`steer1+`) is the inset band inside its slot.
+  return document.querySelector(`#shipboard .slot[data-slot="${slot}"], #shipboard .stack-top[data-slot="${slot}"]`)?.getBoundingClientRect();
 }
 
 /** Take a card off the ship board, back into the hand (it swooshes back). */
@@ -463,9 +489,22 @@ function takeBack(shipId: string, slot: string) {
   if (card && from) flights.push({ card, from, to: `#hand .card[data-card="${card}"]` });
 }
 
-/** Put a card in a slot; a card already there goes back to the hand. */
+/** Can this card go on top of the one in this slot (§3.4, v0.153: two Steer cards, or Half Sail on Half Sail)? */
+function canStackHere(slot: string, card: string): boolean {
+  return S()
+    .legal(viewer as string)
+    .some((a) => a.type === 'place' && a.slot === stackKey(slot) && a.card === card);
+}
+
+/** Put a card in a slot: on top of the one there if they stack, or else the cards already there go back to the hand. */
 function placeCard(shipId: string, slot: string, card: string) {
-  if (myShip()?.program[slot] !== undefined) takeBack(shipId, slot);
+  const program = myShip()?.program ?? {};
+  if (program[slot] !== undefined && canStackHere(slot, card)) {
+    act({ type: 'place', ship: shipId, slot: stackKey(slot), card });
+    return;
+  }
+  if (program[stackKey(slot)] !== undefined) takeBack(shipId, stackKey(slot));
+  if (program[slot] !== undefined) takeBack(shipId, slot);
   act({ type: 'place', ship: shipId, slot, card });
 }
 
@@ -665,7 +704,7 @@ const ORDER_WORD: Record<string, string> = { none: 'No Sail', half: 'Half Sail',
 const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
 const turnWord = (from: Direction, to: Direction) => {
   const d = (to - from + 6) % 6;
-  return d === 3 ? '↻ 180°' : d < 3 ? `↻ ${d * 60}° starboard` : `↺ ${(6 - d) * 60}° port`;
+  return d === 0 ? 'no turn (they cancel out)' : d === 3 ? '↻ 180°' : d < 3 ? `↻ ${d * 60}° starboard` : `↺ ${(6 - d) * 60}° port`;
 };
 
 /** Which step of the turn an event belongs to, for the step banner (rules §5.2). */
@@ -1051,16 +1090,16 @@ function beatWhat(beat: Beat, before: BoardSnapshot, after: BoardSnapshot): stri
   if (beat.kind === 'sail') {
     const set = beat.events[0] as Extract<GameEvent, { type: 'SailSet' }>;
     const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')).length;
-    const id = card('sail');
+    const id = [card('sail'), after.revealed[ship]?.['sail+']].filter(Boolean).join(' + ');
     const dir = DIRECTION_NAMES[(before.ships[ship] as BoardSnapshot['ships'][string]).heading];
     const main = `${shipName(ship)}: ${ORDER_WORD[set.order] ?? set.order}${id ? ` (card ${id})` : ''}${moved ? `: ${moved} hex${moved === 1 ? '' : 'es'}${set.order === 'rowBack' ? ' backwards' : ` ${dir}`}` : ': stays put'}`;
     return [main, ...others((e) => e.type === 'SailSet' || (e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')))].join(' · ');
   }
   if (beat.kind === 'steer') {
     const t = beat.events[0] as Extract<GameEvent, { type: 'ShipTurned' }>;
-    const id = card('steer');
-    const c = id ? cards.get(id) : undefined;
-    return `${shipName(ship)}: ${c ? `${STEER_LABEL[c.steer]} (card ${id})` : 'steers'}: ${turnWord(t.from, t.to)}`;
+    const ids = [card('steer'), after.revealed[ship]?.['steer+']].filter((x): x is string => !!x);
+    const said = ids.map((id) => `${STEER_LABEL[cards.get(id)!.steer]} (card ${id})`).join(' + ');
+    return `${shipName(ship)}: ${said || 'steers'}: ${turnWord(t.from, t.to)}`;
   }
   return others(() => false).join(' · ');
 }
@@ -1212,7 +1251,10 @@ function renderReplay(showing = rp?.at ?? 0) {
               const card = cardsFor[row];
               const on = me && active === row;
               if (!card) return `<span class="rp-band empty ${on ? 'on' : ''}" title="${ROW_NAME[row]}: ${blocked.includes(`${row}${part}`) ? 'damaged' : 'empty'}">${blocked.includes(`${row}${part}`) ? '✖' : '—'}</span>`;
-              return `<span class="rp-band ${on ? 'on' : ''}" style="${bandStyle(row, card)}" title="${ROW_NAME[row]}: ${esc(describeBand(card, row))} (card ${esc(card)})"></span>`;
+              const top = cardsFor[`${row}+`];
+              const topHtml = top ? `<span class="rp-band rp-top" style="${bandStyle(row, top)}"></span>` : '';
+              const what = `${describeBand(card, row)}${top ? ` + ${describeBand(top, row)}` : ''}`;
+              return `<span class="rp-band ${on ? 'on' : ''} ${top ? 'stacked' : ''}" style="${bandStyle(row, card)}" title="${ROW_NAME[row]}: ${esc(what)} (card ${esc(card)}${top ? ` + ${esc(top)}` : ''})">${topHtml}</span>`;
             }).join('')}</div>`;
           })
           .join('')

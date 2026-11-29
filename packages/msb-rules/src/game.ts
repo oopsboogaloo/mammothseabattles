@@ -165,7 +165,7 @@ export function viewShip(state: GameState, viewer: PlayerId, ship: Ship): ShipVi
   if (canSeeHand(state, viewer, ship)) return { ...open, handSize: hand.length, hand, program };
   const shown: Record<string, string> = {};
   for (const [slot, card] of Object.entries(program)) {
-    const part = Number(slot.slice(-1));
+    const part = Number(/(\d)\+?$/.exec(slot)?.[1]); // `sail1`, or `sail1+` for a stacked card (§3.4)
     shown[slot] = state.phase === 'resolving' && part <= state.part ? card : HIDDEN;
   }
   return { ...open, handSize: hand.length, program: shown };

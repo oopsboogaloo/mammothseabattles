@@ -20,7 +20,7 @@ import { returnSunkShips } from './sinking';
 import { digUpTreasure, isSolo, soloScore, spawnTreasure } from './treasure';
 import { refit, searchWrecks } from './upkeep';
 import { initiativeOrder } from './initiative';
-import { cardInSlot, currentWeatherOf, driftShip, inOwnPort, moveShip, steerShip, type MoveContext } from './movement';
+import { cardInSlot, cardsInSlot, currentWeatherOf, driftShip, inOwnPort, moveShip, steerShip, type MoveContext } from './movement';
 import { isLand } from './map';
 import { advanceWeather, tide } from './weather';
 import { driftsInPart, type Part } from './sailing';
@@ -46,7 +46,11 @@ export function endOfPartHazard(state: GameState, ship: Ship, config: RulesConfi
 export function sailOrder(state: GameState, part: Part, config: RulesConfig): Ship[] {
   const entries = shipsInSeatOrder(state)
     .filter((s) => s.status === 'afloat')
-    .map((s) => ({ id: s.id, initiative: cardInSlot(state, s, `sail${part}`)?.initiative ?? null }));
+    // A stacked Full Sail moves at the lower of its two cards' numbers (§3.4, v0.153).
+    .map((s) => {
+      const cards = cardsInSlot(state, s, `sail${part}`);
+      return { id: s.id, initiative: cards.length ? Math.min(...cards.map((c) => c.initiative)) : null };
+    });
   const rng = new Rng(state.rng);
   const ids = initiativeOrder(entries, rng, config);
   state.rng = rng.state;
@@ -91,6 +95,8 @@ export function revealPart(state: GameState, part: Part): Record<string, Record<
     for (const row of SLOT_ROWS) {
       const card = ship.program[`${row}${part}`];
       if (card !== undefined) cards[row] = card;
+      const top = ship.program[`${row}${part}+`];
+      if (top !== undefined) cards[`${row}+`] = top; // a stacked card (§3.4)
     }
     out[ship.id] = cards;
   }

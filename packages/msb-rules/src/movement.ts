@@ -188,6 +188,14 @@ export function cardInSlot(state: GameState, ship: Ship, slot: string): CommandC
   return state.setup.commandCards.find((c) => c.id === id);
 }
 
+/** The cards in a slot, the stacked one too (§3.4, v0.153), unless the slot has a damage marker. */
+export function cardsInSlot(state: GameState, ship: Ship, slot: string): CommandCard[] {
+  if (ship.blocked.includes(slot)) return [];
+  return [ship.program[slot], ship.program[`${slot}+`]]
+    .filter((id): id is string => id !== undefined)
+    .map((id) => state.setup.commandCards.find((c) => c.id === id) as CommandCard);
+}
+
 /** §8.2.4: is she in her own team's home port hex? There, no weather of any kind affects her. */
 export function inOwnPort(state: GameState, ship: Ship): boolean {
   const team = state.players[ship.player]?.team as string;
@@ -202,8 +210,9 @@ export function inOwnPort(state: GameState, ship: Ship): boolean {
 export function moveShip(m: MoveContext, ship: Ship): void {
   const { state, config, part } = m;
   if (ship.stuck || ship.refitting) return;
-  const card = cardInSlot(state, ship, `sail${part}`);
-  const order = card?.sail;
+  const cards = cardsInSlot(state, ship, `sail${part}`);
+  // Two Half Sails stacked make Full Sail (§3.4, v0.153).
+  const order = cards.length === 2 ? 'full' : cards[0]?.sail;
   const sail: SailLevel = order === 'half' || order === 'full' ? order : 'none';
   ship.sail = sail;
   ship.anchored = order === 'anchor';
@@ -238,10 +247,11 @@ export const STEER_TURNS: Readonly<Record<SteerOrder, number>> = {
 /** §5.2 step 2: turn by the Steer card. Anchored ships still turn (§6.1). */
 export function steerShip(m: MoveContext, ship: Ship): void {
   if (ship.stuck || ship.refitting) return;
-  const card = cardInSlot(m.state, ship, `steer${m.part}`);
-  if (!card) return;
+  const cards = cardsInSlot(m.state, ship, `steer${m.part}`);
+  if (cards.length === 0) return;
   const from = ship.heading;
-  ship.heading = rotate(from, STEER_TURNS[card.steer]);
+  // Stacked Steer cards: their turns add up (§3.4, v0.153).
+  ship.heading = rotate(from, cards.reduce((sum, c) => sum + STEER_TURNS[c.steer], 0));
   m.ctx.emit({ type: 'ShipTurned', rule: '5.2', ship: ship.id, from, to: ship.heading, cause: 'steer' });
 }
 

@@ -89,9 +89,10 @@ export function takeDamage(
     const key = slotKey(slot);
     ship.blocked.push(key);
     // §7.3: any card in that slot is removed (it goes with the used cards).
-    const lost = ship.program[key];
-    if (lost !== undefined) {
-      delete ship.program[key];
+    for (const k of [key, `${key}+`]) {
+      const lost = ship.program[k];
+      if (lost === undefined) continue;
+      delete ship.program[k];
       state.discards.push(lost);
       ctx.emit({ type: 'CardLost', rule: '7.3', ship: ship.id, slot: key, card: lost });
     }
