@@ -114,13 +114,25 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     const a = s.ships['A-ship']!;
     a.program = { sail1: half2, 'sail1+': half1, steer1: easePort(0), 'steer1+': easePort(1) };
     expect(revealPart(s, 1)['A-ship']).toEqual({ sail: half2, 'sail+': half1, steer: easePort(0), 'steer+': easePort(1) });
-    // Initiative: the lower card. With 400 + 440 against B's 420, B goes first (higher moves first, §5.3).
+    // Initiative: the lower card. A has 440 under 400, B has 420: by A's bottom card alone A would go first, but she moves at
+    // 400, so B goes first (higher moves first, §5.3).
     const order = start();
-    order.ships['A-ship']!.program = { sail1: find({ sail: 'half' }, 0), 'sail1+': find({ sail: 'half' }, 2) };
+    order.ships['A-ship']!.program = { sail1: find({ sail: 'half' }, 2), 'sail1+': find({ sail: 'half' }, 0) };
     order.ships['B-ship']!.program = { sail1: find({ sail: 'half' }, 1) };
     expect(sailOrder(order, 1, DEFAULT_CONFIG).map((x) => x.id)).toEqual(['B-ship', 'A-ship']);
+    // She goes as far as one Full Sail card takes her, which is further than one Half Sail in this wind.
+    const sailed = (program: Record<string, string>) => {
+      const t = structuredClone(s);
+      t.ships['A-ship']!.program = program;
+      run(t, (m) => moveShip(m, t.ships['A-ship']!));
+      return distance(O, t.ships['A-ship']!.pos);
+    };
+    const fullGoes = sailed({ sail1: full });
+    expect(fullGoes).toBeGreaterThan(sailed({ sail1: half1 }));
     const events = run(s, (m) => moveShip(m, a));
     expect(events[0]).toMatchObject({ type: 'SailSet', sail: 'full', order: 'full' });
+    expect(distance(O, a.pos)).toBe(fullGoes);
+    expect(events.filter((e) => e.type === 'ShipMoved')).toHaveLength(distance(O, a.pos));
     run(s, (m) => steerShip(m, a));
     expect(a.heading).toBe(Direction.SW); // two Ease Ports: 120° to port
     // Ease Port + Ease Starboard cancel out: she still "steers", facing the same way.

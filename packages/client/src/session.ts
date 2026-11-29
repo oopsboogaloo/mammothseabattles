@@ -12,12 +12,14 @@ const SAVE_KEY = 'msb-hotseat-save-v1';
 export interface SessionRules {
   readonly startingCrew: number;
   readonly windDrift: boolean;
+  /** §3.4 stacking (v0.153). Missing in v0.152 saves: they get the default (on), which only adds choices. */
+  readonly stackCards?: boolean;
 }
 
 /** Today's rules, for a new game. */
-export const CURRENT_RULES: SessionRules = { startingCrew: DEFAULT_CONFIG.startingCrew, windDrift: DEFAULT_CONFIG.windDrift };
-/** The rules before v0.152 (crew of 3, wind drift on): saves made then don't record their rules. */
-export const LEGACY_RULES: SessionRules = { startingCrew: 3, windDrift: true };
+export const CURRENT_RULES: SessionRules = { startingCrew: DEFAULT_CONFIG.startingCrew, windDrift: DEFAULT_CONFIG.windDrift, stackCards: DEFAULT_CONFIG.stackCards };
+/** The rules before v0.152 (crew of 3, wind drift on, no stacking): saves made then don't record their rules. */
+export const LEGACY_RULES: SessionRules = { startingCrew: 3, windDrift: true, stackCards: false };
 
 export interface SaveFile {
   readonly setup: GameSetup;

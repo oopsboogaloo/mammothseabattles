@@ -477,7 +477,8 @@ let flights: { card: string; from: DOMRect; to: string }[] = [];
 const SWOOSH_MS = 500;
 
 function slotRect(slot: string): DOMRect | undefined {
-  return document.querySelector(`#shipboard .slot[data-slot="${slot}"]`)?.getBoundingClientRect();
+  // A stacked card (`steer1+`) is the inset band inside its slot.
+  return document.querySelector(`#shipboard .slot[data-slot="${slot}"], #shipboard .stack-top[data-slot="${slot}"]`)?.getBoundingClientRect();
 }
 
 /** Take a card off the ship board, back into the hand (it swooshes back). */
