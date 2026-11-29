@@ -234,7 +234,8 @@ export function moveShip(m: MoveContext, ship: Ship): void {
   const steps = order ? ROW_STEPS[order] : undefined;
   if (steps) {
     // Rowing ignores the wind and never turns her (§6.1): each step is one hex, at this angle from her heading.
-    for (const turn of steps) if (stepShip(m, ship, rotate(ship.heading, turn), 'row') !== 'moved') return;
+    // The game ends the moment a team scores its target (§8.2.5): a ship that scores mid-move goes no further.
+    for (const turn of steps) if (stepShip(m, ship, rotate(ship.heading, turn), 'row') !== 'moved' || state.winner !== undefined) return;
     return;
   }
   if (sail === 'none') return;
@@ -247,7 +248,7 @@ export function moveShip(m: MoveContext, ship: Ship): void {
   const n = sailMove(sail, ship.heading, weather, config);
   if (sail === 'full' && weather.strength === 'gale') ship.galeParts += 1;
   for (let i = used; i < Math.abs(n); i++) {
-    if (stepShip(m, ship, sailDirection(ship.heading, n), 'sail') !== 'moved') return;
+    if (stepShip(m, ship, sailDirection(ship.heading, n), 'sail') !== 'moved' || state.winner !== undefined) return;
   }
 }
 

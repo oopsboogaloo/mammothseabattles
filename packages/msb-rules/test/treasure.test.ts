@@ -9,6 +9,7 @@ import {
   digUpTreasure,
   dropTreasure,
   makeConfig,
+  moveShip,
   newGame,
   offerKnockLoose,
   parseHexKey,
@@ -18,6 +19,7 @@ import {
   stepShip,
   treasureTarget,
   treasuresInPlay,
+  type CommandCard,
   type GameEvent,
   type GameMap,
   type GameState,
@@ -294,6 +296,30 @@ describe('scoring and winning (rules §8.2.4, §8.2.5)', () => {
     expect(g.view(game(), 'A').turnLimit).toBeUndefined();
     const solo = game(map(), 1);
     expect(solo.treasures).toHaveLength(1);
+  });
+
+  it('a ship that scores the winning piece mid-move goes no further (rowing or sailing)', () => {
+    const extra: CommandCard = { id: 'r2', initiative: 50, sail: 'rowAhead2', steer: 'easePort', action: 'fire', octopus: 0 };
+    const full = TEST_CARDS.find((c) => c.sail === 'full')!.id;
+    for (const card of ['r2', full]) {
+      const s = game(map({}, {}));
+      (s.setup as unknown as { commandCards: CommandCard[] }).commandCards = [...TEST_CARDS, extra];
+      // A strong wind behind her: she heads NW into port, running before a wind blowing NW.
+      const wind = { id: 'strong-nw', strength: 'strong' as const, direction: Direction.NW };
+      (s.setup as unknown as { weatherCards: unknown[] }).weatherCards = [wind];
+      s.weather.spaces = Array(6).fill(wind.id);
+      s.teams['red']!.score = 2;
+      place(s, 'A', neighbor(PORT_A, Direction.SE), Direction.NW);
+      ship(s, 'A').carrying = true;
+      ship(s, 'A').cargo = 'gold';
+      ship(s, 'A').program = { sail1: card };
+      const { events } = run(s, (m) => moveShip(m, ship(s, 'A')));
+      expect(s.winner).toBe('red');
+      expect(ship(s, 'A').pos).toEqual(PORT_A);
+      expect(events.filter((e) => e.type === 'ShipMoved')).toHaveLength(1);
+      // Past her port is the map edge: carrying on would sail her off it.
+      expect(ship(s, 'A').status).toBe('afloat');
+    }
   });
 
   it('reaching the target ends the game at once', () => {
