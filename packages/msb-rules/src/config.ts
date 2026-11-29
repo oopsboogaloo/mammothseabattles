@@ -44,6 +44,8 @@ export interface RulesConfig {
   readonly startingCrew: number;
   /** §5.2 step 5 wind drift. Off for now (designer, v0.152): ships don't drift. */
   readonly windDrift: boolean;
+  /** §3.4 a second card may go in a Sail or Steer slot (designer, v0.153): two turns add up; two Half Sails make Full Sail. */
+  readonly stackCards: boolean;
   /** §5.3 initiative tie-break die. */
   readonly tieBreakDieSides: number;
   /** §3.1 optional rule Safe edge: the map edge acts as a beach instead of sinking ships. */
@@ -97,6 +99,7 @@ export const DEFAULT_CONFIG: RulesConfig = {
   refitCrew: 3,
   startingCrew: 4,
   windDrift: false,
+  stackCards: true,
   tieBreakDieSides: 6,
   safeEdge: false,
   treasureTarget: 3,

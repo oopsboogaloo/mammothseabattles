@@ -60,6 +60,19 @@ const STRENGTH: Readonly<Record<string, WeatherCard['strength']>> = {
 };
 const DIRECTION: Readonly<Record<string, Direction>> = { N: 0, NE: 1, SE: 2, S: 3, SW: 4, NW: 5 };
 
+/**
+ * Command cards whose printed art shows an old order (rules v0.153 changed them): card → the row that changed. The game labels
+ * that band with the order it has now, until the cards are reprinted.
+ */
+export const ART_OUT_OF_DATE: Readonly<Record<string, 'sail' | 'steer'>> = {
+  '240': 'sail',
+  '320': 'sail',
+  '640': 'steer',
+  '680': 'steer',
+  '940': 'steer',
+  '960': 'steer',
+};
+
 /** Cards left out of the weather deck for now (rules §3.5, v0.136): their rules aren't settled. */
 export const LEFT_OUT_WEATHER: readonly string[] = [
   'lightning-storm',

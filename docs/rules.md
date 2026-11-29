@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.152**
+> Status: **Draft v0.153**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -236,6 +236,14 @@ The board also works as the turn-sequence reminder, printing Currents and Wind d
     and a Sail card in that Part's Move slot sets Half or Full Sail for that Part only.)*
   - Empty **Steer** slot → no turn.
   - Empty **Action** slot → no action.
+- **Stacking** *(designer, v0.153: to make navigation easier)*: a **Sail** or **Steer** slot can take **up to 2 cards**, the second
+  laid on top of the first. **Action** slots take one card.
+  - **Two Steer cards**: their turns **add up** (two Ease Port = 120° to port; Ease Port + Hard to Starboard = 60° to starboard;
+    Ease Port + Ease Starboard = no turn). The ship turns once, by the total, in the Steer phase.
+  - **Two Half Sails** = **Full Sail**. No other pair goes in a Sail slot (no Half + Full, no Row or Anchor pairs).
+    A stacked Full Sail moves at the **lower** of its two cards' initiative numbers (§5.3).
+  - **Ship damage** in a stacked slot loses **both** cards (§7.3).
+  - Stacking uses up cards: a slot with two cards is one slot fewer filled elsewhere.
 
 ### 3.5 Weather cards and weather circuit
 <img src="images/weather/dead-calm.png" width="130"> <img src="images/weather/light-north.png" width="130"> <img src="images/weather/firm-north.png" width="130"> <img src="images/weather/firm-se.png" width="130"> <img src="images/weather/strong-ne.png" width="130"> <img src="images/weather/gale-nw.png" width="130"> <img src="images/weather/new-weather-front.png" width="130">
@@ -363,7 +371,7 @@ All ships act **at the same time** in each phase (pillar P1). When they interfer
    Then every ship sails according to her sail level, the **points of sail**
    and the **weather** (§6.1–6.3). **Ships push** ships they move into (§6.5). Terrain (§3.2.0), portals and caves (§3.2.1–3.2.2) apply.
    Conflicts: Sail-slot initiative.
-2. **Steer phase**: ships turn according to their Steer card (Ease 60°, Hard 120°, Hard About 180°).
+2. **Steer phase**: ships turn according to their Steer card (Ease 60°, Hard 120°, Hard About 180°); two stacked Steer cards add up (§3.4).
 3. **Currents**: in three 1-hex sub-steps (triple → double + triple → all), moving and/or turning ships. Eddies spin ships.
    **Currents don't push** (§6.6). Conflicts: Sail-slot initiative.
 4. **Action phase**: Fire Cannons, Repair, Heal, in **Action-slot initiative order**, with damage **applied immediately** (§5.3, §7).
@@ -1003,6 +1011,9 @@ _Things the designer has said they'll do or supply._
   where the 180° turn isn't yet clear from the arrows, and show when a curve turns only one hex side (§6.6, examples 2–4).
   *Designer's plan: little bobbles on the arrow, one per hex side turned.*
 - **Weather cards, Points-of-Sail aid**: make the weather cards bigger and print the Half / Full move on each edge, coloured by point of sail (§3.5, table there).
+- **Reprint 6 command cards** (v0.153): **240** and **320** Sail band *Anchor* → **Row Ahead 1**; **640** and **960** Steer band
+  *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**. Until then the digital version puts
+  a label over the changed band.
 - **Command deck list** (band combinations, unique initiative numbers) and **crew deck list** (≥ 50 cards).
 - **Fix the duplicate 360 card**: *Row Ahead 1 / Hard About / Repair* should be **380** (the other, *Row Back 1 / Hard About / Heal*, stays 360). Correct the card art and `data/cards/command-cards.csv`.
 
@@ -1047,6 +1058,10 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.153 — Movement balance (designer): §3.4 **stacking**, up to 2 cards in a Sail or Steer slot: Steer turns add up, and two Half
+  Sails make Full Sail at the lower initiative; damage in the slot loses both. §3.3 deck changes: **2 Anchors → Row Ahead 1** (cards
+  240, 320: 3 Anchors and 7 Row Aheads left) and **4 Hard Abouts → 2 Ease Port + 2 Ease Starboard** (640, 960 → Ease Port; 680,
+  940 → Ease Starboard: 5 Hard Abouts left, 11 of each Ease). Designer to-do: reprint the 6 cards.
 - v0.152 — §4 starting crew is the Captain + 3 (was + 2), one more card a turn; §7.8 a returning ship comes back with 4 crew to match (❓ assumed); §5.2 wind drift is **off for now**, for play-testing (designer).
 - v0.151 — §3.5 weather deck: Gale cards left out for now (38 cards: 6 Light, 24 Firm, 6 Strong, Dead Calm, New Weather Front) (designer).
 - v0.150 — §3.5 weather deck: four of each Firm wind card (24 of 44) (designer).
