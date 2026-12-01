@@ -177,6 +177,14 @@ describe('prototype setups on board 1', () => {
             expect(setup.map.hexes[k]!.current).toBeUndefined();
             expect(docks.map(hexKey)).not.toContain(k); // never in a port
             expect(d(hexKey(dock), k)).toBeLessThanOrEqual(i % size === 1 ? 1 : 3);
+            if (i % size === 1) return;
+            // The nearest open sea: no hex closer to the port could have been used (open sea, and no ship starts there).
+            const open = Object.entries(setup.map.hexes).filter(
+              ([h, x]) =>
+                x.terrain === 'sea' && !x.current && x.whirlpool === undefined && !setup.map.startWrecks!.includes(h) && !Object.values(setup.map.spawnPoints!).includes(h),
+            );
+            const free = open.map(([h]) => h).filter((h) => !starts.includes(h));
+            expect(free.some((h) => d(hexKey(dock), h) < d(hexKey(dock), k))).toBe(false);
           });
           expect(newGame(setup).wrecks).toHaveLength(2 * size);
         }

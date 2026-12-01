@@ -132,10 +132,12 @@ const hideScreen = () => ($('#screen').hidden = true);
 
 /** The port layout and team choice last used on this device. */
 const PORTS_KEY = 'msb-ports';
-const FLEET_KEY = 'msb-fleet';
+/** Ships per team (v0.161; a new key: the old 'msb-fleet' held 1 for two ships per team, 0 for none). */
+const FLEET_KEY = 'msb-team-size';
 /** The ships per team last chosen on this device (1 if never, or not a size the game offers). */
 const savedTeamSize = (): TeamSize => {
-  const k = Number(localStorage.getItem(FLEET_KEY));
+  // Before v0.161 the choice was a checkbox: 'msb-fleet' = '1' meant two ships per team.
+  const k = Number(localStorage.getItem(FLEET_KEY) ?? (localStorage.getItem('msb-fleet') === '1' ? 2 : 1));
   return TEAM_SIZES.includes(k as TeamSize) ? (k as TeamSize) : 1;
 };
 const PORT_LAYOUTS: readonly [PortLayout, string][] = [

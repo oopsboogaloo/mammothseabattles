@@ -70,7 +70,7 @@ function startHexes(map: GameMap, port: Port, count: number, taken: Set<string>)
   const dock = parseHexKey(port.dock);
   const front = neighbor(dock, port.heading);
   const starts = [dock, front].slice(0, count);
-  // Both prototype maps have wrecks and spawn points (prototypeSetup slices the wrecks too).
+  // The wrecks in this game (prototypeSetup keeps one per ship) and the spawn points: both prototype maps have them.
   const tokens = new Set([...(map.startWrecks as readonly string[]), ...Object.values(map.spawnPoints as Record<string, string>), ...starts.map(hexKey)]);
   const open = Object.entries(map.hexes)
     .filter(([k, x]) => x.terrain === 'sea' && !x.current && x.whirlpool === undefined && !tokens.has(k) && !taken.has(k))
@@ -97,13 +97,16 @@ export function prototypeSetup(players: readonly PrototypePlayer[], seed: number
   if (players.length < 1 || players.length > MAX_SHIPS || teams > chosen.maxTeams) {
     throw new Error(`${chosen.name} takes 1–${chosen.maxTeams} ${size === 1 ? 'players' : 'teams'} (at most ${MAX_SHIPS} ships)`);
   }
-  const { map, ports } = chosen.build(teams, options.ports ?? 'opposite', seed);
+  const built = chosen.build(teams, options.ports ?? 'opposite', seed);
+  const { ports } = built;
+  // One starting wreck per ship (rules §7.9): the others aren't in this game, so ships may start there.
+  const map: GameMap = { ...built.map, startWrecks: (built.map.startWrecks as readonly string[]).slice(0, players.length) };
   // Every team's port and the hex in front of it are kept for its own first two ships, before any team's others are placed.
   const taken = new Set<string>(ports.flatMap((p) => [p.dock, hexKey(neighbor(parseHexKey(p.dock), p.heading))]));
   const starts = ports.map((port) => startHexes(map, port, size, taken));
   return {
     seed,
-    map: { ...map, startWrecks: (map.startWrecks as readonly string[]).slice(0, players.length) },
+    map,
     seats: players.map((p, i) => {
       const port = ports[Math.floor(i / size)] as Port;
       return {

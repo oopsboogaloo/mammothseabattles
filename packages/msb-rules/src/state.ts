@@ -98,7 +98,10 @@ export interface SeatSetup {
   readonly player: PlayerId;
   readonly team: TeamId;
   readonly name: string;
-  /** Home port hex (rules §8.2.4) and the heading the ship starts with there. */
+  /**
+   * Where her ship starts, and the heading she starts with. A team's first seat starts in the team's home port (rules §8.2.4), which
+   * the team takes from it; a teammate starts on a hex next to or near it (rules §4 step 1).
+   */
   readonly homePort: Hex;
   readonly heading: Direction;
 }
