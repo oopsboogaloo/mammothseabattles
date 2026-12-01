@@ -9,7 +9,7 @@ describe('counting what happens', () => {
     const events: GameEvent[] = [
       { type: 'ShipSank', rule: '7.8', ship: 'a', reason: 'edge' },
       { type: 'ShipSank', rule: '7.8', ship: 'b', reason: 'edge' },
-      { type: 'CannonFired', rule: '7.1', ship: 'a', targets: ['b', 'c'], spared: [] },
+      { type: 'CannonFired', rule: '7.1', ship: 'a', targets: ['b', 'c'] },
       { type: 'ShipRammed', rule: '6.5', ship: 'b', by: 'a' },
       { type: 'TreasurePickedUp', rule: '8.2.2', ship: 'a', at: '0,0', kind: 'gold' },
       { type: 'TreasureKnockedLoose', rule: '8.2.3', ship: 'a', by: 'b', to: hex(0, 0), kind: 'gold' },

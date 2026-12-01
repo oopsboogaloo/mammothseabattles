@@ -3,7 +3,6 @@ import { Rng, createDecision } from '@msb/engine';
 import { hex, hexKey, neighbor, type Direction } from '@msb/hex';
 import { prototypeSetup } from '@msb/msb-data';
 import {
-  HOLD_FIRE,
   KNOCK_LOOSE,
   REFIT,
   RETURN_HEADING,
@@ -14,6 +13,7 @@ import {
   sailMove,
   type GameState,
   type Ship,
+  type CommandCard,
 } from '@msb/msb-rules';
 import {
   AI_LEVELS,
@@ -31,6 +31,7 @@ import {
   scaled,
   answerDecision,
   assignCards,
+  rowOptions,
   bestIndex,
   chooseProgram,
   rankPrograms,
@@ -209,6 +210,27 @@ describe('planning a program (Basic AI)', () => {
     expect(assignCards([undefined, undefined, undefined])).toEqual([undefined, undefined, undefined]);
   });
 
+  it('offers stacked pairs only where they do something no single card in the hand does (v0.160)', () => {
+    let n = 0;
+    const card = (sail: string, steer = 'easePort'): CommandCard => ({ id: `c${++n}`, initiative: n, sail, steer, action: 'repair', octopus: 0 }) as CommandCard;
+    const hand = [card('half'), card('half'), card('rowAhead'), card('rowAhead'), card('rowBack'), card('anchor')];
+    const cards = new Map(hand.map((c) => [c.id, c]));
+    const ids = hand.map((c) => c.id);
+    const names = (row: 'sail' | 'steer' | 'action', stack = true) =>
+      rowOptions(row, ids, cards, stack).map((o) => o?.map((g) => cards.get(g[0]!)![row]).join('+') ?? 'none');
+    // Sail: each order; Half + Half (no Full Sail in hand); Row Ahead twice (2 ahead; ahead + back ends where she started, so
+    // not that); an Anchor after each move.
+    expect(names('sail')).toEqual(['none', 'half', 'rowAhead', 'rowBack', 'anchor', 'half+half', 'rowAhead+rowAhead', 'half+anchor', 'rowAhead+anchor', 'rowBack+anchor']);
+    expect(names('sail', false)).toEqual(['none', 'half', 'rowAhead', 'rowBack', 'anchor']);
+    expect(names('action')).toEqual(['none', 'repair']);
+    // Steer: all Ease Port, so the pair (120° to port) is new; a second Ease Port pair would turn the same, so only one.
+    expect(names('steer')).toEqual(['none', 'easePort', 'easePort+easePort']);
+    // With a Full Sail in hand, Half + Half adds nothing.
+    const full = card('full');
+    cards.set(full.id, full);
+    expect(rowOptions('sail', [...ids, full.id], cards, true).some((o) => o?.length === 2 && cards.get(o[0]![0]!)!.sail === 'half' && cards.get(o[1]![0]!)!.sail === 'half')).toBe(false);
+  });
+
   it('never sails off the map when it can help it, and leaves damaged slots empty', () => {
     const s = game(1);
     const plan = planProgram(s, 'P1-ship', config);
@@ -244,9 +266,8 @@ describe('answering questions mid-turn', () => {
     return answerDecision(s, config);
   };
 
-  it('fires on every enemy in its broadside; knocks treasure loose towards its own port', () => {
+  it('knocks treasure loose towards its own port', () => {
     const s = game(2);
-    expect(ask(s, HOLD_FIRE, ['fire:P2-ship', 'hold:P2-ship'])).toEqual({ type: 'answer', choice: 0 });
     const home = s.teams['T1']!.homePort;
     expect(ask(s, KNOCK_LOOSE, ['damage', hex(4, 0), neighbor(home, 1)])).toEqual({ type: 'answer', choice: 2 });
   });

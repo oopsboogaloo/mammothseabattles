@@ -4,7 +4,7 @@
  */
 
 import { Rng } from '@msb/engine';
-import type { SailOrder } from './cards';
+import { ROW_ORDERS, type SailOrder } from './cards';
 import type { RulesConfig } from './config';
 import { allSlots, cardsToDraw, slotKey } from './shipboard';
 import type { GameState, PlayerId, Ship } from './state';
@@ -18,15 +18,15 @@ export type ProgramAction =
   | { readonly type: 'discard'; readonly ship: string; readonly card: string }
   | { readonly type: 'ready' };
 
-/** Two of the same Sail order stacked (§3.4): what they make (v0.153 Half + Half; v0.157 Row + Row). */
-export const STACKED_SAIL: Readonly<Partial<Record<SailOrder, SailOrder>>> = { half: 'full', rowAhead: 'rowAhead2', rowBack: 'rowBack2' };
+/** Two of the same Sail order stacked that make a bigger one (§3.4, v0.153): Half + Half = Full. */
+export const STACKED_SAIL: Readonly<Partial<Record<SailOrder, SailOrder>>> = { half: 'full' };
 
 /** Where a second card stacked on a slot is kept (§3.4, v0.153): `steer1+` is the card on top of `steer1`. */
 export const stackKey = (slot: string): string => `${slot}+`;
 
 /**
  * §3.4 (v0.153): may this card go on top of the one already in this slot? Only in a Sail or Steer slot, one extra card, and in a
- * Sail slot only Half Sail on Half Sail (together they make Full Sail). Steer cards stack freely: their turns add up.
+ * Sail slot only Half + Half (= Full Sail), any two rowing orders (rowed in turn), or an Anchor with a move. Steer cards stack freely: their turns add up.
  */
 export function canStack(state: GameState, ship: Ship, slot: string, card: string, config: RulesConfig): boolean {
   if (!config.stackCards || ship.blocked.includes(slot)) return false;
@@ -34,10 +34,15 @@ export function canStack(state: GameState, ship: Ship, slot: string, card: strin
   if (under === undefined || ship.program[stackKey(slot)] !== undefined) return false;
   if (slot.startsWith('steer')) return true;
   if (!slot.startsWith('sail')) return false;
-  // In a Sail slot: Half on Half (= Full Sail), Row Ahead 1 on Row Ahead 1 (= Row Ahead 2), Row Back 1 on Row Back 1 (= Row Back 2).
+  // In a Sail slot: Half on Half (= Full Sail); any two rowing orders, rowed in turn (v0.160); or an Anchor with any one other
+  // Sail-band order, either way up: she moves, then drops anchor (v0.159).
   const sailOf = (id: string) => state.setup.commandCards.find((c) => c.id === id)?.sail;
   const sail = sailOf(under);
-  return sail !== undefined && sail in STACKED_SAIL && sailOf(card) === sail;
+  const top = sailOf(card);
+  if (sail === undefined || top === undefined) return false;
+  if ((sail === 'anchor') !== (top === 'anchor')) return true;
+  if (ROW_ORDERS.has(sail) && ROW_ORDERS.has(top)) return true;
+  return sail in STACKED_SAIL && top === sail;
 }
 
 /** Ships a player programs: her own, afloat (sunk ships wait for Upkeep, §7.8). */

@@ -1,7 +1,7 @@
 // The simulator from the command line: plays AI-only games and prints a Markdown table (engineering design §10).
 // Usage: npm run sim -- [--players 2] [--games 20] [--seed 1] [--beam 2] [--levels hard,normal] [--personalities raider,hunter] [--max-turns 60] [--variants base,safe-edge] [--out file.md]
 // Variants (rule changes to compare, all on the same deals):
-//   base, safe-edge, target-2, target-4, no-points-of-sail
+//   base, safe-edge, target-2, target-4, no-points-of-sail, no-stack
 import { createServer } from 'vite';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,8 @@ const VARIANTS = {
   'target-2': { treasureTarget: 2 },
   'target-4': { treasureTarget: 4 },
   'no-points-of-sail': { pointsOfSail: false },
+  // No stacking: the AI plans one card per slot, as before v0.160.
+  'no-stack': { stackCards: false },
 };
 
 const args = Object.fromEntries(

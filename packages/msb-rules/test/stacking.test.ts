@@ -149,24 +149,91 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     expect(viewShip(s, 'B', s.ships['A-ship']!).program).toEqual({ steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': HIDDEN });
   });
 
-  it('two Row Ahead 1 make Row Ahead 2, two Row Back 1 make Row Back 2 (v0.157); other rows don\'t stack', () => {
+  it('any two rowing orders stack and are rowed in turn, bottom card first (v0.160)', () => {
     const s = start();
     const ra = (n: number) => find({ sail: 'rowAhead' }, n);
     const rb = (n: number) => find({ sail: 'rowBack' }, n);
-    give(s, ra(0), ra(1), rb(0), rb(1));
+    // The test deck has no diagonal rows: make a third Row Back 1 into Row Ahead to Port for this game.
+    const port = rb(2);
+    s.setup = { ...s.setup, commandCards: s.setup.commandCards.map((c) => (c.id === port ? { ...c, sail: 'rowAheadPort' as const } : c)) };
+    give(s, ra(0), ra(1), rb(0), rb(1), port, half1);
     const a = s.ships['A-ship']!;
     a.program = { sail1: ra(0) };
-    expect(canStack(s, a, 'sail1', ra(1), DEFAULT_CONFIG)).toBe(true);
-    expect(canStack(s, a, 'sail1', rb(0), DEFAULT_CONFIG)).toBe(false);
-    // From O facing north: Row Back 2 ends two hexes south, Row Ahead 2 two hexes north; she keeps her heading.
+    for (const card of [ra(1), rb(0), port]) expect(canStack(s, a, 'sail1', card, DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', half1, DEFAULT_CONFIG)).toBe(false); // a row and a sail: no
+    // Two Row Back 1: two hexes astern, heading kept, one SailSet per card.
     a.program = { sail1: rb(0), 'sail1+': rb(1) };
-    const events = run(s, (m) => moveShip(m, a));
-    expect(events[0]).toMatchObject({ type: 'SailSet', order: 'rowBack2' });
+    let events = run(s, (m) => moveShip(m, a));
+    expect(events.filter((e) => e.type === 'SailSet').map((e) => (e as { order: string }).order)).toEqual(['rowBack', 'rowBack']);
     expect(a.pos).toEqual(neighbor(neighbor(O, 3), 3));
     expect(a.heading).toBe(N);
-    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': ra(1) } });
+    // Row Ahead 1, then Row Ahead to Port: north, then north-west.
+    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': port } });
     run(s, (m) => moveShip(m, a));
-    expect(a.pos).toEqual(neighbor(neighbor(O, N), N));
+    expect(a.pos).toEqual(neighbor(neighbor(O, N), 5));
+    // Sunk on the first card (off the map edge): the second isn't rowed.
+    Object.assign(a, { pos: hex(0, -4), heading: N, program: { sail1: ra(0), 'sail1+': rb(0) } });
+    events = run(s, (m) => moveShip(m, a));
+    expect(a.status).not.toBe('afloat');
+    expect(events.filter((e) => e.type === 'SailSet')).toHaveLength(1);
+  });
+
+  it('an Anchor stacks with any one move, either way up: she moves, then drops anchor (v0.159)', () => {
+    const s = start();
+    const ra = find({ sail: 'rowAhead' });
+    const an = (n: number) => find({ sail: 'anchor' }, n);
+    give(s, ra, half1, an(0), an(1));
+    const a = s.ships['A-ship']!;
+    a.program = { sail1: an(0) };
+    expect(canStack(s, a, 'sail1', ra, DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', an(1), DEFAULT_CONFIG)).toBe(false); // two Anchors: no
+    expect(canStack(s, a, 'sail1', 'no-such-card', DEFAULT_CONFIG)).toBe(false); // only real Sail-band orders
+    a.program = { sail1: half1 };
+    expect(canStack(s, a, 'sail1', an(0), DEFAULT_CONFIG)).toBe(true);
+    // Row Ahead 1 + Anchor: one hex north, then anchored at No Sail for the rest of the Part.
+    a.program = { sail1: ra, 'sail1+': an(0) };
+    const events = run(s, (m) => moveShip(m, a));
+    expect(events.filter((e) => e.type === 'SailSet')).toEqual([
+      { type: 'SailSet', rule: '6.1', ship: 'A-ship', sail: 'none', order: 'rowAhead' },
+      { type: 'SailSet', rule: '6.1', ship: 'A-ship', sail: 'none', order: 'anchor', after: true },
+    ]);
+    expect(a.pos).toEqual(neighbor(O, N));
+    expect(a.anchored).toBe(true);
+    // Now nobody can push her: B rows into her and stops.
+    const b = s.ships['B-ship']!;
+    Object.assign(b, { pos: neighbor(neighbor(O, N), 3 as Direction), heading: N, program: { sail1: ra } });
+    const rammed = run(s, (m) => moveShip(m, b));
+    expect(rammed).toContainEqual(expect.objectContaining({ type: 'ShipRammed', ship: 'A-ship', by: 'B-ship' }));
+    expect(rammed).toContainEqual(expect.objectContaining({ type: 'ShipStopped', ship: 'B-ship', by: 'anchored' }));
+    expect(a.pos).toEqual(neighbor(O, N));
+    expect(b.pos).toEqual(neighbor(neighbor(O, N), 3 as Direction));
+    // In a whole turn, an Anchor under the move doesn't hold her before she moves: B, moving first (higher number), pushes her
+    // north; then she rows on north and anchors.
+    const turn = start();
+    const byInit = (id: string) => TEST_CARDS.find((c) => c.id === id)!.initiative;
+    const rows = TEST_CARDS.filter((c) => c.sail === 'rowAhead').sort((x, y) => y.initiative - x.initiative);
+    const [first, mine] = [rows[0]!.id, rows[rows.length - 1]!.id];
+    const anchor = TEST_CARDS.filter((c) => c.sail === 'anchor').sort((x, y) => x.initiative - y.initiative)[0]!.id;
+    expect(byInit(first)).toBeGreaterThan(Math.min(byInit(mine), byInit(anchor)));
+    give(turn, anchor, mine);
+    turn.ships['B-ship']!.hand = [first];
+    Object.assign(turn.ships['B-ship']!, { pos: neighbor(O, 3 as Direction), heading: N });
+    let t = game.apply(turn, 'A', { type: 'place', ship: 'A-ship', slot: 'sail1', card: anchor }).state;
+    t = game.apply(t, 'A', { type: 'place', ship: 'A-ship', slot: 'sail1+', card: mine }).state;
+    t = game.apply(t, 'A', { type: 'ready' }).state;
+    t = game.apply(t, 'B', { type: 'place', ship: 'B-ship', slot: 'sail1', card: first }).state;
+    const pushed = game.apply(t, 'B', { type: 'ready' });
+    expect(pushed.events).toContainEqual(expect.objectContaining({ type: 'ShipMoved', ship: 'A-ship', from: O, to: neighbor(O, N), cause: 'push' }));
+    // The ram's damage goes in steer1 (option 3), so her stacked Sail cards survive.
+    const played = game.apply(pushed.state, 'A', { type: 'answer', choice: 3 }).events;
+    expect(played).toContainEqual(expect.objectContaining({ type: 'ShipMoved', ship: 'A-ship', from: neighbor(O, N), cause: 'row' }));
+    expect(played).toContainEqual(expect.objectContaining({ type: 'SailSet', ship: 'A-ship', order: 'anchor', after: true }));
+    // Sunk on the way (rowing off the map edge): no anchor.
+    const edge = start();
+    Object.assign(edge.ships['A-ship']!, { pos: hex(0, -4), program: { sail1: an(0), 'sail1+': ra } });
+    const sank = run(edge, (m) => moveShip(m, edge.ships['A-ship']!));
+    expect(edge.ships['A-ship']!.status).not.toBe('afloat');
+    expect(sank.some((e) => e.type === 'SailSet' && e.order === 'anchor')).toBe(false);
   });
 
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {

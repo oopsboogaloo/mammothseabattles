@@ -84,6 +84,8 @@ let drawnArt = new Map<string, string>();
 const cardArt = (id: string) => drawnArt.get(id) ?? printedCardArt(id);
 let colours: Record<string, string> = {};
 let selectedCard: string | null = null;
+/** The player pressed Done with too many cards and is now discarding down to the hand limit. */
+let discarding = false;
 /** With a big hand, the first card of the window spread out in full (the rest bunch at the sides). */
 let handStart = 0;
 /** Options: spread out up to this many cards; above it, show (this − 2) at a time with ‹ › to move along. Kept on this device. */
@@ -263,7 +265,28 @@ function next() {
   const robot = seats().find((seat) => !s.ready.includes(seat.player) && isAi(seat.player));
   if (robot) return void computerAct('program', robot.player);
   const waiting = seats().find((seat) => !s.ready.includes(seat.player));
-  if (waiting) handOver(waiting.player);
+  if (!waiting) return;
+  // A player with nothing to program (refitting in port, or sunk) skips the turn at once (v0.158 client).
+  if (!canProgram(waiting.player)) {
+    toast(`${playerName(waiting.player)}: ${S().state.ships[S().state.players[waiting.player]!.ships[0]!]?.refitting ? 'refitting in port' : 'ship sunk'}, turn skipped`);
+    return markReady(waiting.player);
+  }
+  handOver(waiting.player);
+}
+
+/** Whether any of the player's ships can be given orders this turn (afloat and not refitting, §7.7). */
+function canProgram(player: string): boolean {
+  const s = S().state;
+  return (s.players[player]?.ships ?? []).some((id) => s.ships[id]?.status === 'afloat' && !s.ships[id]?.refitting);
+}
+
+/** The player is ready: play out what that set off, if anything, or else move on to whoever is next. */
+function markReady(player: string): void {
+  const events = act({ type: 'ready' }, player);
+  // Others still to program: nothing to show yet. (Not "phase is programming": a turn that resolves straight through, with no
+  // decision to pause it, is back in programming for the next turn, and must still be played out.)
+  if (!events.some((e) => e.type !== 'PlayerReady')) return next();
+  void play(events);
 }
 
 const isAi = (player: string) => S().ai.includes(player);
@@ -306,6 +329,7 @@ function handOver(player: string) {
 function showHand(player: string) {
   viewer = player;
   selectedCard = null;
+  discarding = false;
   hideScreen();
   $('#dock').hidden = false;
   $('#playback').hidden = true;
@@ -334,18 +358,18 @@ function renderProgramming() {
   renderHand();
   const legal = S().legal(viewer);
   const ready = $('#ready');
-  const canReady = legal.some((a) => a.type === 'ready');
-  ready.toggleAttribute('disabled', !canReady);
-  ready.innerHTML = canReady ? '<span class="i">✓</span> Ready' : 'Discard first';
+  const overLimit = legal.some((a) => a.type === 'discard');
+  // Discarding down to the hand limit only starts when the player says they're done (§5.1); Back returns to placing cards.
+  if (!overLimit) discarding = false;
+  ready.innerHTML = discarding ? '↩ Back' : '<span class="i">✓</span> Done';
   ready.onclick = () => {
-    if (!canReady || !viewer) return;
-    const events = act({ type: 'ready' });
-    viewer = null;
-    $('#dock').hidden = true;
-    // Others still to program: nothing to show yet. (Not "phase is programming": a turn that resolves straight through, with no
-    // decision to pause it, is back in programming for the next turn, and must still be played out.)
-    if (!events.some((e) => e.type !== 'PlayerReady')) return next();
-    void play(events);
+    if (!viewer) return;
+    if (overLimit) {
+      discarding = !discarding;
+      selectedCard = null;
+      return renderProgramming();
+    }
+    finishProgramming();
   };
   const replayBtn = $('#replay-btn');
   replayBtn.hidden = S().state.turn <= 1;
@@ -358,6 +382,15 @@ function renderProgramming() {
     selectedCard = null;
     renderProgramming();
   };
+}
+
+/** Done: the player is ready, and the table plays on. */
+function finishProgramming() {
+  const player = viewer as string;
+  discarding = false;
+  viewer = null;
+  $('#dock').hidden = true;
+  markReady(player);
 }
 
 function renderShipBoard() {
@@ -387,7 +420,7 @@ function renderShipBoard() {
         b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${
           top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span></span>` : ''
         }`;
-        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ` = ${SAIL_LABEL[STACKED_SAIL[cards.get(id)!.sail]!]}` : ''}` : describeBand(id, row);
+        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${stackNote(id, row)}` : describeBand(id, row);
         if (programmable)
           dragSource(
             b,
@@ -453,6 +486,13 @@ function renderShipBoard() {
   });
 }
 
+/** What a stacked pair does, after its two names (§3.4). */
+function stackNote(bottom: string, row: SlotRow): string {
+  if (row !== 'sail') return ' (turns add up)';
+  const made = STACKED_SAIL[cards.get(bottom)!.sail];
+  return made ? ` = ${SAIL_LABEL[made]}` : ' (in turn)';
+}
+
 function describeBand(id: string, row: SlotRow): string {
   const c = cards.get(id);
   if (!c) return id;
@@ -463,14 +503,12 @@ function renderHand() {
   const ship = myShip();
   const el = $('#hand');
   if (!ship?.hand) {
-    el.innerHTML = `<div class="hand-info">${ship?.status === 'sunk' ? 'Your ship is sunk: she returns in Upkeep.' : ship?.refitting ? 'Your ship is refitting in port this turn.' : ''} Press Ready.</div>`;
+    el.innerHTML = `<div class="hand-info">${ship?.status === 'sunk' ? 'Your ship is sunk: she returns in Upkeep.' : ship?.refitting ? 'Your ship is refitting in port this turn.' : ''} Press Done.</div>`;
     return;
   }
-  const legal = S().legal(viewer as string);
-  const discarding = legal.some((a) => a.type === 'discard');
   const hand = ship.hand;
   const placed = Object.keys(ship.program).length;
-  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap cards to discard</b> (${hand.length})` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), two Row Ahead 1 (= Row Ahead 2) or two Row Back 1 (= Row Back 2)`}</div>`;
+  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap ${hand.length - S().config.handLimit} more card${hand.length - S().config.handLimit === 1 ? '' : 's'} to discard</b> (or Back to change your orders)` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), any two Row cards (rowed in turn, bottom first), or an Anchor with any move (move, then anchor)`}</div>`;
   const W = el.clientWidth || 600, H = el.clientHeight || 200;
   const n = hand.length;
   // A big hand shows a window of cards spread out; the others bunch up at the sides, with ‹ › to move the window.
@@ -512,10 +550,22 @@ function renderHand() {
     const tap = () => {
       if (discarding) {
         act({ type: 'discard', ship: ship.id, card: id });
+        // Down to the limit: that was the last thing to do.
+        if (!S().legal(viewer as string).some((a) => a.type === 'discard')) return finishProgramming();
       } else selectedCard = selectedCard === id ? null : id;
       renderProgramming();
     };
-    dragSource(c, tap, discarding ? null : (slot) => placeCard(ship.id, slot, id));
+    // A sideways swipe moves the selection through the hand, one card per card's width (the window follows it).
+    let from = -1;
+    const swipeTo = (dx: number) => {
+      if (from < 0) from = hand.indexOf(id);
+      const to = Math.min(n - 1, Math.max(0, from + Math.round(dx / Math.max(step, cw * 0.5))));
+      if (hand[to] === selectedCard) return;
+      selectedCard = hand[to] as string;
+      if (windowed && (to < handStart || to >= handStart + shown)) handStart = to < handStart ? to : to - shown + 1;
+      renderProgramming();
+    };
+    dragSource(c, tap, discarding ? null : (slot) => placeCard(ship.id, slot, id), undefined, discarding ? undefined : swipeTo);
     el.appendChild(c);
   });
   if (windowed) {
@@ -609,13 +659,42 @@ function swoosh() {
  * Make an element draggable onto the ship board's free slots. A short press without moving is a tap (the old tap-then-slot way
  * still works). `drop` gets the slot it lands on; `toHand`, if given, runs when it's dropped back on the hand.
  */
-function dragSource(el: HTMLElement, tap: () => void, drop: ((slot: string) => void) | null, toHand?: () => void) {
+/** How long a card must be held still before it lifts into a drag (hand cards; a sideways swipe moves the selection instead). */
+const HOLD_MS = 300;
+
+function dragSource(
+  el: HTMLElement,
+  tap: () => void,
+  drop: ((slot: string) => void) | null,
+  toHand?: () => void,
+  swipe?: (dx: number) => void,
+) {
   el.onpointerdown = (ev) => {
     if (ev.button !== 0) return;
     ev.preventDefault();
     const start = { x: ev.clientX, y: ev.clientY };
     let ghost: HTMLElement | null = null;
     let over: HTMLElement | null = null;
+    // Hand cards: press and hold lifts the card; moving first is a swipe through the hand.
+    let swiping = false;
+    let last = start;
+    const hold = swipe && drop
+      ? setTimeout(() => {
+          if (swiping) return;
+          navigator.vibrate?.(15);
+          lift(last.x, last.y);
+        }, HOLD_MS)
+      : undefined;
+    const lift = (x: number, y: number) => {
+      const r = el.getBoundingClientRect();
+      ghost = el.cloneNode(true) as HTMLElement;
+      ghost.classList.add('drag-ghost');
+      Object.assign(ghost.style, { left: '0', top: '0', width: `${r.width}px`, height: `${r.height}px`, transform: 'none', rotate: '0deg' });
+      document.body.appendChild(ghost);
+      ghost.style.translate = `${x - ghost.offsetWidth / 2}px ${y - ghost.offsetHeight / 2}px`;
+      el.classList.add('dragging');
+      document.querySelectorAll('#shipboard .slot:not(.damaged)').forEach((s) => s !== el && s.classList.add('target'));
+    };
     const target = (x: number, y: number) => {
       const under = document.elementsFromPoint(x, y);
       const slot = under.find((e) => e instanceof HTMLElement && e !== el && e.matches('#shipboard .slot:not(.damaged)')) as HTMLElement | undefined;
@@ -623,15 +702,17 @@ function dragSource(el: HTMLElement, tap: () => void, drop: ((slot: string) => v
       return toHand && under.some((e) => e.id === 'hand') ? $('#hand') : null;
     };
     const move = (e: PointerEvent) => {
+      last = { x: e.clientX, y: e.clientY };
       if (!ghost) {
-        if (!drop || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
-        const r = el.getBoundingClientRect();
-        ghost = el.cloneNode(true) as HTMLElement;
-        ghost.classList.add('drag-ghost');
-        Object.assign(ghost.style, { left: '0', top: '0', width: `${r.width}px`, height: `${r.height}px`, transform: 'none', rotate: '0deg' });
-        document.body.appendChild(ghost);
-        el.classList.add('dragging');
-        document.querySelectorAll('#shipboard .slot:not(.damaged)').forEach((s) => s !== el && s.classList.add('target'));
+        if (swiping) return swipe?.(e.clientX - start.x);
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+        if (swipe) {
+          swiping = true;
+          return swipe(e.clientX - start.x);
+        }
+        if (!drop) return;
+        lift(e.clientX, e.clientY);
+        return;
       }
       ghost.style.translate = `${e.clientX - ghost.offsetWidth / 2}px ${e.clientY - ghost.offsetHeight / 2}px`;
       const t = target(e.clientX, e.clientY);
@@ -642,11 +723,13 @@ function dragSource(el: HTMLElement, tap: () => void, drop: ((slot: string) => v
       }
     };
     const up = (e: PointerEvent) => {
+      clearTimeout(hold);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      if (swiping) return;
       if (!ghost) return tap();
-      ghost.remove();
+      (ghost as HTMLElement).remove();
       el.classList.remove('dragging');
       const t = e.type === 'pointerup' ? target(e.clientX, e.clientY) : null;
       selectedCard = null;
@@ -767,11 +850,11 @@ const MOVE_COLOUR = { sail: '#ffffff', row: '#ffe08a', push: '#ff9a3c', current:
 const MOVE_WORD = { sail: 'sails', row: 'rows', push: '💥 pushed', current: '🌊 current', drift: '🌬 drifts' } as const;
 const ORDER_WORD: Record<string, string> = {
   none: 'No Sail', half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead', rowBack: 'Row Back',
-  rowAhead2: 'Row Ahead 2', rowBack2: 'Row Back 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
+  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
 };
 /** Where each rowing order takes her, in words (§6.1): she keeps her heading. */
 const ROW_WAY: Record<string, string> = {
-  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowBack2: 'backwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
+  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
   rowBackPort: 'backwards and to port', rowBackStbd: 'backwards and to starboard',
 };
 const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', sandBar: 'a sand bar', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
@@ -806,7 +889,7 @@ function caption(e: GameEvent): string | null {
   switch (e.type) {
     case 'TurnStarted': return `Turn ${e.turn}`;
     case 'PartStarted': return `<b>Part ${PART_NAME[e.part]}</b>: cards revealed`;
-    case 'SailSet': return `${n(e.ship)}: ${ORDER_WORD[e.order] ?? esc(e.order)}`;
+    case 'SailSet': return e.after ? `⚓ ${n(e.ship)} drops anchor` : `${n(e.ship)}: ${ORDER_WORD[e.order] ?? esc(e.order)}`;
     case 'ShipMoved': return e.cause === 'sail' || e.cause === 'row' ? null : `${n(e.ship)} ${e.cause === 'push' ? 'is pushed' : e.cause === 'current' ? 'is carried by the current' : 'drifts'}`;
     case 'ShipStopped': return `${n(e.ship)} stops (${e.by})`;
     case 'ShipRammed': return `💥 ${n(e.by)} rams ${n(e.ship)}`;
@@ -834,7 +917,7 @@ function caption(e: GameEvent): string | null {
     case 'ShipStranded': return `${n(e.ship)} is stranded`;
     case 'ShipFreed': return `${n(e.ship)} floats free`;
     case 'ShipReturned': return `${n(e.ship)} returns to play`;
-    case 'CannonFired': return `💥 ${n(e.ship)} fires${e.targets.length ? ` at ${e.targets.map(n).join(', ')}` : ': no target in range'}${e.spared.length ? ` (holds fire on ${e.spared.map(n).join(', ')})` : ''}`;
+    case 'CannonFired': return `💥 ${n(e.ship)} fires${e.targets.length ? ` at ${e.targets.map(n).join(', ')}` : ': no target in range'}`;
     case 'PortGunsFired': return `💥 ${esc(teamName(e.team))}'s port guns fire at ${e.targets.map(n).join(', ')}`;
     case 'SlotRepaired': return `🔧 ${n(e.ship)} repairs slot ${e.slot}`;
     case 'CrewHealed': return `✚ ${n(e.ship)} heals a crew member`;
@@ -916,7 +999,7 @@ async function showEvent(e: GameEvent, ms: () => number, text: string | null): P
       if (x) {
         x.sail = e.sail;
         table.pulse(e.ship, '#ffffff', ms() * 1.5);
-        float(e.ship, `⛵ ${ORDER_WORD[e.order] ?? e.order}`);
+        float(e.ship, e.after ? '⚓ drops anchor' : `⛵ ${ORDER_WORD[e.order] ?? e.order}`);
       }
       renderTable();
       await sleep(ms());
@@ -1165,6 +1248,7 @@ function beatWhat(beat: Beat, before: BoardSnapshot, after: BoardSnapshot): stri
     const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')).length;
     const id = [card('sail'), after.revealed[ship]?.['sail+']].filter(Boolean).join(' + ');
     const dir = DIRECTION_NAMES[(before.ships[ship] as BoardSnapshot['ships'][string]).heading];
+    if (set.after) return `${shipName(ship)}: drops anchor (card ${id})`;
     const main = `${shipName(ship)}: ${ORDER_WORD[set.order] ?? set.order}${id ? ` (card ${id})` : ''}${moved ? `: ${moved} hex${moved === 1 ? '' : 'es'} ${ROW_WAY[set.order] ?? dir}` : ': stays put'}`;
     return [main, ...others((e) => e.type === 'SailSet' || (e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')))].join(' · ');
   }
@@ -1189,7 +1273,8 @@ function beatWhy(beat: Beat, before: BoardSnapshot): string {
       const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === set.ship).length;
       const stop = beat.events.find((e) => e.type === 'ShipStopped' && e.ship === set.ship) as Extract<GameEvent, { type: 'ShipStopped' }> | undefined;
       const stopped = stop ? ` She was stopped by ${STOP_WORD[stop.by] ?? stop.by} after ${moved} hex${moved === 1 ? '' : 'es'} (§3.2.0).` : '';
-      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' || set.order === 'rowBack2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
+      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
+      if (set.after) return 'Anchor stacked with a move: she moved first, and now nothing can move her for the rest of this Part (no currents, drift or pushing); she can still steer (§3.4).';
       if (set.order === 'anchor') return "Anchor: she doesn't move, and nothing can move her this Part (§6.1).";
       if (set.order === 'none') return "No Sail card in this Part's Move slot: she doesn't sail (§6.1).";
       const card = S().setup.weatherCards.find((w) => w.id === before.weather);
@@ -1443,7 +1528,6 @@ function float(ship: string, text: string) {
 const DECISION_TITLE: Record<string, string> = {
   placeShipDamage: 'Choose a slot to take ship damage',
   placeCrewDamage: 'Choose which crew member takes damage',
-  holdFire: 'A ship is in your broadside: fire, or hold fire?',
   repairSlot: 'Choose a damaged slot to repair',
   healCrew: 'Choose a crew member to heal',
   knockLoose: 'You rammed a treasure ship: knock the treasure loose to a hex, or deal damage?',
@@ -1470,10 +1554,6 @@ function optionLabel(kind: string, o: unknown, i: number): string {
     case 'placeCrewDamage': {
       const c = o as { wound?: string; kill?: string };
       return c.wound ? `Wound the ${crewLabel(c.wound)}` : `Kill the ${crewLabel(c.kill as string)}`;
-    }
-    case 'holdFire': {
-      const [what, id] = (o as string).split(':') as [string, string];
-      return `${what === 'fire' ? 'Fire on' : 'Hold fire on'} ${shipName(id)}`;
     }
     case 'repairSlot': return `Slot ${o as string}`;
     case 'healCrew': return `Heal the ${crewLabel(o as string)}`;
@@ -1568,10 +1648,6 @@ function causeFor(kind: string, player: string, opts: unknown[]): Cause | null {
     case 'placeShipDamage':
     case 'placeCrewDamage':
       return cause;
-    case 'holdFire': {
-      const friend = (opts[0] as string).split(':')[1] as string;
-      return { ship: friend, fromShip: mine, text: `Your broadside covers ${esc(shipName(friend))}` };
-    }
     case 'knockLoose': {
       const victim = lastRam?.by === mine ? lastRam.ship : Object.entries(lastShot).find(([, by]) => by === mine)?.[0];
       return victim ? { ship: victim, fromShip: mine, text: `You hit ${esc(shipName(victim))}, who is carrying treasure` } : null;
@@ -1611,7 +1687,7 @@ function decisionScreen() {
   table.clearArcs();
   const target = backAt ? table.hexToWorld(backAt) : (table.shipPosition(about) ?? (ship ? table.hexToWorld(ship.pos) : undefined));
   const source = why?.fromShip ? table.shipPosition(why.fromShip) : why?.fromHex ? table.hexToWorld(why.fromHex) : undefined;
-  if (source && target) void table.arc(source, target, d.kind === 'holdFire' ? '#5fb4ff' : '#ff7a2f', 700);
+  if (source && target) void table.arc(source, target, '#ff7a2f', 700);
   const hexes = d.kind === 'returnHex' ? opts.map((o, i) => [o as Hex, i + 1] as const) : d.kind === 'knockLoose' ? opts.flatMap((o, i) => (o === 'damage' ? [] : [[o as Hex, i] as const])) : [];
   table.setLabels('options', hexes.map(([x, n]) => ({ text: String(n), pos: table.hexToWorld(x, 0.4), cls: 'opt-label' })));
   const ring = backAt ?? ship?.pos;

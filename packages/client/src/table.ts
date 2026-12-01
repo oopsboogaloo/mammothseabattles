@@ -110,6 +110,9 @@ export class Table {
 
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
+    stopPageZoom();
+    // Turning, tilting or zooming the board by hand cancels a camera move in progress.
+    this.controls.addEventListener('start', () => (this.tweenId += 1));
     let down: { x: number; y: number } | null = null;
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
@@ -746,15 +749,30 @@ export class Table {
     this.tween(this.controls.target.clone(), this.controls.target.clone().add(offset.setLength(len)));
   }
   resetView() {
-    this.tween(this.home.target.clone(), this.home.pos.clone(), this.camera.position.lengthSq() === 0 ? 0 : 500);
+    this.tween(this.home.target.clone(), this.home.pos.clone(), this.camera.position.lengthSq() === 0 ? 0 : 700, true);
   }
-  private tween(target: THREE.Vector3, pos: THREE.Vector3, ms = 500) {
+  private tweenId = 0;
+  /**
+   * Move the camera to look at `target` from `pos`. With `orbit`, it swings round the board (turn, tilt and distance eased
+   * together, eased in and out) instead of sliding in a straight line, which would dip it towards the table on the way.
+   */
+  private tween(target: THREE.Vector3, pos: THREE.Vector3, ms = 500, orbit = false) {
+    const id = ++this.tweenId;
     const t0 = performance.now(), ft = this.controls.target.clone(), fp = this.camera.position.clone();
+    const from = new THREE.Spherical().setFromVector3(fp.clone().sub(ft));
+    const to = new THREE.Spherical().setFromVector3(pos.clone().sub(target));
+    // The shorter way round.
+    const turn = ((to.theta - from.theta + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    const now = new THREE.Spherical();
     const f = () => {
+      if (id !== this.tweenId) return;
       const t = ms ? Math.min(1, (performance.now() - t0) / ms) : 1;
-      const e = 1 - (1 - t) ** 3;
+      const e = orbit ? (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) : 1 - (1 - t) ** 3;
       this.controls.target.lerpVectors(ft, target, e);
-      this.camera.position.lerpVectors(fp, pos, e);
+      if (orbit) {
+        now.set(from.radius + (to.radius - from.radius) * e, from.phi + (to.phi - from.phi) * e, from.theta + turn * e);
+        this.camera.position.setFromSpherical(now).add(this.controls.target);
+      } else this.camera.position.lerpVectors(fp, pos, e);
       if (t < 1) requestAnimationFrame(f);
     };
     f();
@@ -772,4 +790,19 @@ export class Table {
     g.clear();
     if (g === this.ghosts) this.setLabels('ghost', []);
   }
+}
+
+let zoomStopped = false;
+/**
+ * Keep the browser from zooming the page (the board zooms itself): a double tap (iOS ignores user-scalable=no), Safari's
+ * pinch and smart-zoom gestures, and Ctrl + wheel, which is what a trackpad pinch sends.
+ */
+function stopPageZoom() {
+  if (zoomStopped) return;
+  zoomStopped = true;
+  const stop = (e: Event) => e.preventDefault();
+  // Text boxes keep double click to select a word.
+  document.addEventListener('dblclick', (e) => !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && e.preventDefault(), { passive: false });
+  for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, stop, { passive: false });
+  document.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false });
 }

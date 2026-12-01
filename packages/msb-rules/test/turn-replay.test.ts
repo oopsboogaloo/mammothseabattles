@@ -89,7 +89,7 @@ describe('turn replay (engineering design §11)', () => {
       { type: 'ShipTurned', rule: '5.2', ship: 'A-ship', from: 1, to: 2, cause: 'current' },
       { type: 'ShipTurned', rule: '5.2', ship: 'A-ship', from: 2, to: 3, cause: 'current' }, // an eddy: turned without moving
       { type: 'ShipTurned', rule: '5.2', ship: 'A-ship', from: 3, to: 4, cause: 'cave' },
-      { type: 'CannonFired', rule: '7.1', ship: 'A-ship', targets: [], spared: [] },
+      { type: 'CannonFired', rule: '7.1', ship: 'A-ship', targets: [] },
       { type: 'SlotRepaired', rule: '7.6', ship: 'A-ship', slot: 'sail1' },
       { type: 'CrewHealed', rule: '7.6', ship: 'A-ship', crew: 'c' },
       { type: 'PortGunsFired', rule: '8.2.4', team: 'T2', targets: ['A-ship'] },

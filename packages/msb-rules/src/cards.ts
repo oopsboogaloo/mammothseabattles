@@ -11,12 +11,13 @@ export type SailOrder =
   | 'rowBack'
   // v0.154: 2 hexes ahead, and 1 hex diagonally ahead or astern to port or starboard (heading unchanged).
   | 'rowAhead2'
-  // v0.157: only from two Row Back 1 cards stacked (no card shows it).
-  | 'rowBack2'
   | 'rowAheadPort'
   | 'rowAheadStbd'
   | 'rowBackPort'
   | 'rowBackStbd';
+/** The rowing orders (§6.1): any two stack in a Sail slot and are rowed in turn, bottom card first (§3.4, v0.160). */
+export const ROW_ORDERS: ReadonlySet<SailOrder> = new Set(['rowAhead', 'rowBack', 'rowAhead2', 'rowAheadPort', 'rowAheadStbd', 'rowBackPort', 'rowBackStbd']);
+
 export type SteerOrder = 'easePort' | 'easeStbd' | 'hardPort' | 'hardStbd' | 'hardAbout';
 export type ActionOrder = 'fire' | 'repair' | 'heal';
 

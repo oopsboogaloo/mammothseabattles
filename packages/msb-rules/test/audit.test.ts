@@ -145,8 +145,8 @@ describe('the game log (engineering design §11)', () => {
     expect(describeAction(s, 'P1', { type: 'ready' })).toBe('P1 ready');
     expect(describeAction(s, 'P1', { type: 'answer', choice: 2 })).toBe('P1 answer 2 (option 2 of "undefined")');
     const asked = clone(s);
-    asked.pending = { kind: 'holdFire', player: 'P1', options: ['fire:P2-ship'], defaultIndex: 0, timeoutSeconds: 0 };
-    expect(describeAction(asked, 'P1', { type: 'answer', choice: 0 })).toBe('P1 answer "fire:P2-ship" (option 0 of "holdFire")');
+    asked.pending = { kind: 'knockLoose', player: 'P1', options: ['damage'], defaultIndex: 0, timeoutSeconds: 0 };
+    expect(describeAction(asked, 'P1', { type: 'answer', choice: 0 })).toBe('P1 answer "damage" (option 0 of "knockLoose")');
     expect(describeEvent({ type: 'ShipMoved', rule: '6', ship: 'P1-ship', from: hex(1, 2), to: hex(1, 3), cause: 'sail' })).toBe(
       'ShipMoved §6 {"ship":"P1-ship","from":"1,2","to":"1,3","cause":"sail"}',
     );
