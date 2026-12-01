@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '@msb/engine';
 import { Direction, distance, hex, hexKey, neighbor, opposite, type Hex } from '@msb/hex';
 import {
+  DAMAGE_DIE_V1,
   DEFAULT_CONFIG,
   applyCrewDamage,
   broadsideArcs,
@@ -109,8 +110,11 @@ describe('§7.2 damage die', () => {
     expect(die.length).toBe(12);
     expect(isCritical(die[11]!)).toBe(true);
     const totals = die.filter((f) => !isCritical(f)) as { ship: number; crew: number }[];
-    expect(totals.reduce((s, f) => s + f.ship, 0)).toBe(9); // 0.75 Ship per non-critical DD × 12
-    expect(totals.reduce((s, f) => s + f.crew, 0)).toBe(9);
+    expect(totals.reduce((s, f) => s + f.ship, 0)).toBe(7); // v0.156: 7/12 Ship per DD before criticals (was 9/12)
+    expect(totals.reduce((s, f) => s + f.crew, 0)).toBe(7);
+    expect(die.map((f) => (isCritical(f) ? 'X' : `${f.ship}${f.crew}`)).join(' ')).toBe('00 10 10 01 01 10 01 11 11 20 02 X');
+    // The old die, kept for games saved before v0.156.
+    expect(DAMAGE_DIE_V1.filter((f) => !isCritical(f)).reduce((s, f) => s + (f as { ship: number }).ship, 0)).toBe(9);
   });
 
   it('rolls deterministically from the seed', () => {
@@ -128,12 +132,13 @@ describe('§7.2 damage die', () => {
     expect(r.ship).toBe(r.rolls.filter((x) => x === 1).length);
   });
 
-  it('averages 0.75 Ship and 0.75 Crew per die, excluding criticals', () => {
+  it('averages 7/11 Ship and 7/11 Crew per non-critical die, and 0.7 of each per DD with criticals (v0.156)', () => {
     const rng = new Rng(2024);
     const r = rollDamage(rng, 60_000, DEFAULT_CONFIG);
     const plainRolls = r.rolls.length - r.criticals;
-    expect(r.ship / plainRolls).toBeCloseTo(0.818, 1); // 9 / 11 non-critical faces
-    expect(r.crew / plainRolls).toBeCloseTo(0.818, 1);
+    expect(r.ship / plainRolls).toBeCloseTo(7 / 11, 1); // 7 / 11 non-critical faces
+    expect(r.crew / plainRolls).toBeCloseTo(7 / 11, 1);
+    expect(r.ship / 60_000).toBeCloseTo(0.7, 1);
     expect(r.criticals / r.rolls.length).toBeCloseTo(1 / 12, 2);
   });
 });

@@ -195,6 +195,7 @@ async function begin(s: Session) {
   new Image().src = 'art/cards/back.webp';
   colours = seatColours;
   table.loadBoard(board.info, board.canvas);
+  table.dieFaces = s.config.damageDie;
   if (!shipLoaded) {
     await table.loadShip(/iPad|Android/.test(navigator.userAgent));
     shipLoaded = true;
