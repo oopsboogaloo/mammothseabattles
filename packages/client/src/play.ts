@@ -220,7 +220,10 @@ async function begin(s: Session) {
   const mine = ++beginning;
   // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
   const seatColours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, seatColour(s.setup.seats, i)]));
-  const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), seatColours[seat.player]!]));
+  // One home port per team: its first ship's (a team's second ship only starts next to it, rules §8.6).
+  const ports = Object.fromEntries(
+    s.setup.seats.filter((seat, i) => s.setup.seats.findIndex((x) => x.team === seat.team) === i).map((seat) => [hexKey(seat.homePort), seatColours[seat.player]!]),
+  );
   // The board: the printed art if the map has it (spawn points and ports drawn over it), or else drawn from the map data.
   const [pictures, board] = await Promise.all([
     buildCardArt(s.setup.commandCards),
@@ -1752,8 +1755,13 @@ function describeHex(x: Hex): string {
   }
   const spawn = Object.entries(map.spawnPoints ?? {}).find(([, k]) => k === key)?.[0];
   if (spawn) lines.push(`<b>Treasure spawn point ${spawn}</b>${isLand(hx.terrain, tide) ? ' (on land: dig it up from a hex next to it)' : ''}`);
-  const port = seats().find((seat) => hexEquals(seat.homePort, x));
-  if (port) lines.push(`<b>${esc(port.name)}’s home port</b>: bring treasure here to score; refit here; no drift, storm or Gale damage here`);
+  for (const e of map.sandBars ?? []) {
+    if (e.hex === key || hexKey(neighbor(parseHexKey(e.hex), e.side)) === key) {
+      lines.push(`<b>Sand bar</b> on one edge: blocks crossing it at Mid and Low tide (no damage)${isLand('sandbank', tide) ? ' (blocking now)' : ' (open now, at High tide)'}`);
+    }
+  }
+  const port = Object.values(s.teams).find((t) => hexEquals(t.homePort, x));
+  if (port) lines.push(`<b>${esc(teamName(port.id))}’s home port</b>: bring treasure here to score; refit here; no drift, storm or Gale damage here`);
   if (s.treasures.includes(key)) lines.push(`💎 <b>Treasure: ${TREASURE_NAME[s.treasureKinds[key] ?? 'gold']}</b> (every piece is worth 1): sail through to pick it up${isLand(hx.terrain, tide) ? ', or dig it up from a hex next to it at the end of the turn' : ''}`);
   if (s.wrecks.includes(key)) lines.push('⚓︎☠ <b>Shipwreck</b>: end a turn on it (or next to it, if it’s on land) to search it for a crew member');
   for (const ship of Object.values(s.ships)) {
