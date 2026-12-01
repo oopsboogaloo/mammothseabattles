@@ -149,24 +149,33 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     expect(viewShip(s, 'B', s.ships['A-ship']!).program).toEqual({ steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': HIDDEN });
   });
 
-  it('two Row Ahead 1 make Row Ahead 2, two Row Back 1 make Row Back 2 (v0.157); other rows don\'t stack', () => {
+  it('any two rowing orders stack and are rowed in turn, bottom card first (v0.160)', () => {
     const s = start();
     const ra = (n: number) => find({ sail: 'rowAhead' }, n);
     const rb = (n: number) => find({ sail: 'rowBack' }, n);
-    give(s, ra(0), ra(1), rb(0), rb(1));
+    // The test deck has no diagonal rows: make a third Row Back 1 into Row Ahead to Port for this game.
+    const port = rb(2);
+    s.setup = { ...s.setup, commandCards: s.setup.commandCards.map((c) => (c.id === port ? { ...c, sail: 'rowAheadPort' as const } : c)) };
+    give(s, ra(0), ra(1), rb(0), rb(1), port, half1);
     const a = s.ships['A-ship']!;
     a.program = { sail1: ra(0) };
-    expect(canStack(s, a, 'sail1', ra(1), DEFAULT_CONFIG)).toBe(true);
-    expect(canStack(s, a, 'sail1', rb(0), DEFAULT_CONFIG)).toBe(false);
-    // From O facing north: Row Back 2 ends two hexes south, Row Ahead 2 two hexes north; she keeps her heading.
+    for (const card of [ra(1), rb(0), port]) expect(canStack(s, a, 'sail1', card, DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', half1, DEFAULT_CONFIG)).toBe(false); // a row and a sail: no
+    // Two Row Back 1: two hexes astern, heading kept, one SailSet per card.
     a.program = { sail1: rb(0), 'sail1+': rb(1) };
-    const events = run(s, (m) => moveShip(m, a));
-    expect(events[0]).toMatchObject({ type: 'SailSet', order: 'rowBack2' });
+    let events = run(s, (m) => moveShip(m, a));
+    expect(events.filter((e) => e.type === 'SailSet').map((e) => (e as { order: string }).order)).toEqual(['rowBack', 'rowBack']);
     expect(a.pos).toEqual(neighbor(neighbor(O, 3), 3));
     expect(a.heading).toBe(N);
-    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': ra(1) } });
+    // Row Ahead 1, then Row Ahead to Port: north, then north-west.
+    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': port } });
     run(s, (m) => moveShip(m, a));
-    expect(a.pos).toEqual(neighbor(neighbor(O, N), N));
+    expect(a.pos).toEqual(neighbor(neighbor(O, N), 5));
+    // Sunk on the first card (off the map edge): the second isn't rowed.
+    Object.assign(a, { pos: hex(0, -4), heading: N, program: { sail1: ra(0), 'sail1+': rb(0) } });
+    events = run(s, (m) => moveShip(m, a));
+    expect(a.status).not.toBe('afloat');
+    expect(events.filter((e) => e.type === 'SailSet')).toHaveLength(1);
   });
 
   it('an Anchor stacks with any one move, either way up: she moves, then drops anchor (v0.159)', () => {

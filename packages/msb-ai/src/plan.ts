@@ -4,10 +4,15 @@
  */
 
 import type { PendingDecision, ResolutionContext } from '@msb/engine';
-import { hexKey, neighbor, type Direction, type Hex } from '@msb/hex';
+import { hex, hexKey, neighbor, type Direction, type Hex } from '@msb/hex';
 import {
   freeSlots,
   resolveTurn,
+  ROW_STEPS,
+  STEER_TURNS,
+  stackKey,
+  type SailOrder,
+  type SteerOrder,
   type Action,
   type CommandCard,
   type GameEvent,
@@ -158,6 +163,57 @@ function byOrder(row: Row, hand: readonly string[], cards: ReadonlyMap<string, C
   return groups;
 }
 
+/** One way to fill a row's slot: nothing, or one or two cards (each a list of hand cards that would do). */
+type RowOption = readonly (readonly string[])[] | undefined;
+
+/** Where a pair of rowing orders takes her from the origin facing north (row in turn, §3.4). */
+function rowed(orders: readonly SailOrder[]): string {
+  let at = hex(0, 0);
+  for (const o of orders) for (const turn of ROW_STEPS[o] as readonly number[]) at = neighbor(at, (((turn % 6) + 6) % 6) as Direction);
+  return hexKey(at);
+}
+
+/**
+ * The ways to fill a row's slot from this hand (§3.4 stacking, v0.153–v0.160): each distinct order on its own, plus the stacked
+ * pairs that do something no single card in the hand does: Half + Half when there's no Full Sail; two rows that end somewhere no
+ * single row card reaches; an Anchor after each move; two Steer cards whose turns add up to a turn no single card gives.
+ */
+export function rowOptions(row: Row, hand: readonly string[], cards: ReadonlyMap<string, CommandCard>, stack: boolean): RowOption[] {
+  const groups = byOrder(row, hand, cards);
+  const options: RowOption[] = [undefined, ...[...groups.values()].map((ids) => [ids])];
+  if (!stack || row === 'action') return options;
+  const orders = [...groups.keys()];
+  const twice = (o: string) => (groups.get(o)?.length ?? 0) >= 2;
+  const pair = (a: string, b: string) => options.push([groups.get(a) as string[], groups.get(b) as string[]]);
+  if (row === 'steer') {
+    const turn = (os: readonly string[]) => (((os.reduce((t, o) => t + STEER_TURNS[o as SteerOrder], 0) % 6) + 6) % 6);
+    const seen = new Set([0, ...orders.map((o) => turn([o]))]);
+    orders.forEach((a, i) =>
+      orders.slice(i).forEach((b) => {
+        const t = turn([a, b]);
+        if ((a !== b || twice(a)) && !seen.has(t)) {
+          seen.add(t);
+          pair(a, b);
+        }
+      }),
+    );
+    return options;
+  }
+  if (twice('half') && !groups.has('full')) pair('half', 'half');
+  const rows = orders.filter((o) => ROW_STEPS[o as SailOrder]) as SailOrder[];
+  const reached = new Set([rowed([]), ...rows.map((o) => rowed([o]))]);
+  for (const a of rows)
+    for (const b of rows) {
+      const end = rowed([a, b]);
+      if ((a !== b || twice(a)) && !reached.has(end)) {
+        reached.add(end);
+        pair(a, b);
+      }
+    }
+  if (groups.has('anchor')) for (const o of orders) if (o !== 'anchor') pair(o, 'anchor');
+  return options;
+}
+
 /**
  * Distinct cards for a choice of orders (one per row, or none): a small backtracking search, so a combination is only skipped when
  * the hand really can't supply it with different cards.
@@ -208,19 +264,21 @@ export function rankPrograms(state: GameState, shipId: string, config: RulesConf
     for (const beam of beams) {
       const used = new Set(Object.values(beam.program));
       const hand = ship.hand.filter((c) => !used.has(c));
-      // For each row: leave it empty, or one of the distinct orders the hand carries for it.
+      // For each row: leave it empty, one of the distinct orders the hand carries for it, or a useful stacked pair.
       const rows = ROWS.map((row) => ({
         slot: `${row}${part}`,
-        options: [undefined, ...(free.has(`${row}${part}`) ? byOrder(row, hand, cards).values() : [])],
+        options: free.has(`${row}${part}`) ? rowOptions(row, hand, cards, config.stackCards) : [undefined],
       }));
       for (const sail of rows[0]!.options)
         for (const steer of rows[1]!.options)
           for (const action of rows[2]!.options) {
-            const chosen = assignCards([sail, steer, action]);
+            // One wanted card per slot (a stacked pair wants two: the slot, then the one on top).
+            const slots = [sail, steer, action].flatMap((o, i) => (o ?? []).map((_, k) => (k ? stackKey(rows[i]!.slot) : rows[i]!.slot)));
+            const chosen = assignCards([sail, steer, action].flatMap((o) => o ?? []));
             if (!chosen) continue; // the hand can't supply these orders with different cards
             const program: Record<string, string> = { ...beam.program };
             chosen.forEach((card, i) => {
-              if (card) program[(rows[i] as { slot: string }).slot] = card;
+              program[slots[i] as string] = card as string;
             });
             // Every beam and every combination differ, so each program is new.
             const after = simulate(world, shipId, program, config);

@@ -420,7 +420,7 @@ function renderShipBoard() {
         b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${
           top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span></span>` : ''
         }`;
-        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ` = ${SAIL_LABEL[STACKED_SAIL[cards.get(id)!.sail]!]}` : ''}` : describeBand(id, row);
+        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${stackNote(id, row)}` : describeBand(id, row);
         if (programmable)
           dragSource(
             b,
@@ -486,6 +486,13 @@ function renderShipBoard() {
   });
 }
 
+/** What a stacked pair does, after its two names (§3.4). */
+function stackNote(bottom: string, row: SlotRow): string {
+  if (row !== 'sail') return ' (turns add up)';
+  const made = STACKED_SAIL[cards.get(bottom)!.sail];
+  return made ? ` = ${SAIL_LABEL[made]}` : ' (in turn)';
+}
+
 function describeBand(id: string, row: SlotRow): string {
   const c = cards.get(id);
   if (!c) return id;
@@ -501,7 +508,7 @@ function renderHand() {
   }
   const hand = ship.hand;
   const placed = Object.keys(ship.program).length;
-  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap ${hand.length - S().config.handLimit} more card${hand.length - S().config.handLimit === 1 ? '' : 's'} to discard</b> (or Back to change your orders)` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), two Row Ahead 1 (= Row Ahead 2), two Row Back 1 (= Row Back 2), or an Anchor with any move (move, then anchor)`}</div>`;
+  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap ${hand.length - S().config.handLimit} more card${hand.length - S().config.handLimit === 1 ? '' : 's'} to discard</b> (or Back to change your orders)` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), any two Row cards (rowed in turn, bottom first), or an Anchor with any move (move, then anchor)`}</div>`;
   const W = el.clientWidth || 600, H = el.clientHeight || 200;
   const n = hand.length;
   // A big hand shows a window of cards spread out; the others bunch up at the sides, with ‹ › to move the window.
@@ -843,11 +850,11 @@ const MOVE_COLOUR = { sail: '#ffffff', row: '#ffe08a', push: '#ff9a3c', current:
 const MOVE_WORD = { sail: 'sails', row: 'rows', push: '💥 pushed', current: '🌊 current', drift: '🌬 drifts' } as const;
 const ORDER_WORD: Record<string, string> = {
   none: 'No Sail', half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead', rowBack: 'Row Back',
-  rowAhead2: 'Row Ahead 2', rowBack2: 'Row Back 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
+  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
 };
 /** Where each rowing order takes her, in words (§6.1): she keeps her heading. */
 const ROW_WAY: Record<string, string> = {
-  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowBack2: 'backwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
+  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
   rowBackPort: 'backwards and to port', rowBackStbd: 'backwards and to starboard',
 };
 const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', sandBar: 'a sand bar', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
@@ -1266,7 +1273,7 @@ function beatWhy(beat: Beat, before: BoardSnapshot): string {
       const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === set.ship).length;
       const stop = beat.events.find((e) => e.type === 'ShipStopped' && e.ship === set.ship) as Extract<GameEvent, { type: 'ShipStopped' }> | undefined;
       const stopped = stop ? ` She was stopped by ${STOP_WORD[stop.by] ?? stop.by} after ${moved} hex${moved === 1 ? '' : 'es'} (§3.2.0).` : '';
-      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' || set.order === 'rowBack2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
+      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
       if (set.after) return 'Anchor stacked with a move: she moved first, and now nothing can move her for the rest of this Part (no currents, drift or pushing); she can still steer (§3.4).';
       if (set.order === 'anchor') return "Anchor: she doesn't move, and nothing can move her this Part (§6.1).";
       if (set.order === 'none') return "No Sail card in this Part's Move slot: she doesn't sail (§6.1).";

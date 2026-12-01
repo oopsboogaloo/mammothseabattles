@@ -204,7 +204,6 @@ export const ROW_STEPS: Readonly<Partial<Record<SailOrder, readonly number[]>>> 
   rowAhead: [0],
   rowBack: [3],
   rowAhead2: [0, 0],
-  rowBack2: [3, 3],
   rowAheadPort: [-1],
   rowAheadStbd: [1],
   rowBackPort: [-2],
@@ -244,7 +243,14 @@ export function moveShip(m: MoveContext, ship: Ship): void {
     m.ctx.emit({ type: 'SailSet', rule: '6.1', ship: ship.id, sail: 'none', order: 'anchor', after: true });
     return;
   }
-  // Two of the same Sail order stacked make the bigger one (§3.4): Half + Half = Full, Row + Row = Row 2.
+  // Two rowing orders stacked (§3.4, v0.160): rowed in turn, the bottom card first.
+  if (cards.length === 2 && ROW_STEPS[cards[0]!.sail]) {
+    setSail(m, ship, cards[0]!.sail);
+    if (ship.status !== 'afloat' || state.winner !== undefined) return;
+    setSail(m, ship, cards[1]!.sail);
+    return;
+  }
+  // Half + Half = Full Sail (§3.4).
   setSail(m, ship, cards.length === 2 ? STACKED_SAIL[cards[0]!.sail] : cards[0]?.sail);
 }
 

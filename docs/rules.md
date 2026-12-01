@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.159**
+> Status: **Draft v0.160**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -241,14 +241,17 @@ The board also works as the turn-sequence reminder, printing Currents and Wind d
   laid on top of the first. **Action** slots take one card.
   - **Two Steer cards**: their turns **add up** (two Ease Port = 120° to port; Ease Port + Hard to Starboard = 60° to starboard;
     Ease Port + Ease Starboard = no turn). The ship turns once, by the total, in the Steer phase.
-  - **Two Half Sails** = **Full Sail**; **two Row Ahead 1** = **Row Ahead 2**; **two Row Back 1** = **Row Back 2** *(v0.157)*. No other pair
-    goes in a Sail slot (no Half + Full, no two Anchors, no mixed Row pairs), except:
+  - **Two Half Sails** = **Full Sail**.
+  - **Any two Row cards** *(designer, v0.160; v0.157 allowed only two Row Ahead 1 or two Row Back 1)*: rowed **in turn, the bottom
+    card first** (e.g. Row Ahead 1 then Row Ahead to Port: one hex ahead, then one diagonally ahead to port; two Row Back 1: two hexes
+    astern). Her heading never changes. If she's stopped on the first card, she still rows the second.
+  - No other pair goes in a Sail slot (no Half + Full, no sail with a row, no two Anchors), except:
   - **Anchor + a move** *(designer, v0.159)*: an **Anchor** stacks with **any one** other Sail-band card (Half Sail, Full Sail or any Row),
     either way up. She **moves first** by the other card, **then drops anchor**: for the rest of that Part she's at No Sail and anchored
     (§6.1: no currents, wind drift or pushing; a ship that rams her stops). She **still turns** with her Steer card. Useful to move,
     hold position against a current, and turn. Until she has moved, she isn't anchored (a ship moving before her can push her).
   - A stacked pair moves at the **lower** of its two cards'
-    initiative numbers (§5.3). Row Back 2 is 2 hexes straight astern, whatever the wind.
+    initiative numbers (§5.3).
   - **Ship damage** in a stacked slot loses **both** cards (§7.3).
   - Stacking uses up cards: a slot with two cards is one slot fewer filled elsewhere.
 
@@ -1097,6 +1100,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.160 — Designer: §3.4 **any two Row cards stack**, rowed in turn, bottom card first (replaces v0.157's Row + Row = Row 2 / Row Back 2). The computer players now stack cards too.
 - v0.159 — Designer: §3.4 **Anchor + a move** stack in a Sail slot: she moves, then drops anchor for the rest of the Part (no currents, drift or pushing), and still steers.
 - v0.158 — Designer: §7.1 **no holding fire**: every enemy in your arcs is hit. Prototype: discard down to the hand limit only on Done (§5.1); a player whose ships are all refitting or sunk skips programming at once (§7.7).
 - v0.157 — Designer: Q72 the maelstrom turns 180° (as marked); Q73 sand trails are **sand bars** (§3.2.0), blocking their edge at Mid and Low tide; §3.4 two Row Ahead 1 = Row Ahead 2 and two Row Back 1 = Row Back 2; §5 port layouts (opposite, near, random; ports 3+ hexes apart); two ships per team in the prototype (§8.6), the second ship starting in front of the port (❓ assumed).

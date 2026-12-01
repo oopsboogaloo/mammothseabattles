@@ -52,7 +52,7 @@ export const cardArt = (id: string): string => `art/cards/${id}.webp`;
 
 export const SAIL_LABEL: Record<SailOrder, string> = {
   half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead 1', rowBack: 'Row Back 1',
-  rowAhead2: 'Row Ahead 2', rowBack2: 'Row Back 2', rowAheadPort: 'Row Ahead Port', rowAheadStbd: 'Row Ahead Starboard', rowBackPort: 'Row Back Port', rowBackStbd: 'Row Back Starboard',
+  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead Port', rowAheadStbd: 'Row Ahead Starboard', rowBackPort: 'Row Back Port', rowBackStbd: 'Row Back Starboard',
 };
 export const STEER_LABEL: Record<SteerOrder, string> = {
   easePort: 'Ease Port', easeStbd: 'Ease Starboard', hardPort: 'Hard to Port', hardStbd: 'Hard to Starboard', hardAbout: 'Hard About',
