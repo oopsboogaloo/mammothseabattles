@@ -5,6 +5,7 @@
  * the octopus. The card number is set in a serif font.
  */
 import type { CommandCard } from '@msb/msb-rules';
+import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL } from './data/content';
 
 const W = 1064;
 const H = 1500;
@@ -23,7 +24,14 @@ function load(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The parts needed for these cards, by name. */
+/** If a part doesn't load, the card is still drawn from its orders: plain band colours, and each order's name in type. */
+const BAND_FALLBACK = [
+  { colour: '#a9c3da', top: 49, bottom: 512, baseline: 498 },
+  { colour: '#fffba5', top: 512, bottom: 983, baseline: 965 },
+  { colour: '#e17a62', top: 983, bottom: 1447, baseline: 1425 },
+] as const;
+
+/** The parts needed for these cards, by name; a part that doesn't load is left out (see BAND_FALLBACK). */
 async function loadParts(cards: readonly CommandCard[], base: string): Promise<Map<string, HTMLImageElement>> {
   const names = new Set(['bands', 'pattern', 'octopus']);
   for (const c of cards) {
@@ -32,26 +40,47 @@ async function loadParts(cards: readonly CommandCard[], base: string): Promise<M
     names.add(c.action);
   }
   const parts = new Map<string, HTMLImageElement>();
-  await Promise.all([...names].map(async (n) => parts.set(n, await load(`${base}${n}.png`))));
+  await Promise.all([...names].map((n) => load(`${base}${n}.png`).then((img) => parts.set(n, img), () => undefined)));
   return parts;
 }
 
 function drawCard(ctx: CanvasRenderingContext2D, card: CommandCard, parts: Map<string, HTMLImageElement>): void {
-  const part = (n: string) => parts.get(n) as HTMLImageElement;
+  const part = (n: string) => parts.get(n);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(FACE.x, FACE.y, FACE.w, FACE.h, FACE.r);
   ctx.clip();
-  ctx.drawImage(part('bands'), 0, 0);
-  ctx.drawImage(part('pattern'), 0, 0);
-  ctx.drawImage(part(card.sail), 0, 0);
-  ctx.drawImage(part(card.steer), 0, 0);
-  ctx.drawImage(part(card.action), 0, 0);
-  // Octopus icons (top left), one per icon on the card, and the card number (top right).
+  const bands = part('bands');
+  if (bands) ctx.drawImage(bands, 0, 0);
+  else
+    for (const b of BAND_FALLBACK) {
+      ctx.fillStyle = b.colour;
+      ctx.fillRect(FACE.x, b.top, FACE.w, b.bottom - b.top);
+    }
+  const pattern = part('pattern');
+  if (pattern) ctx.drawImage(pattern, 0, 0);
+  const names = [SAIL_LABEL[card.sail], STEER_LABEL[card.steer], ACTION_LABEL[card.action]];
+  [card.sail, card.steer, card.action].forEach((order, row) => {
+    const img = part(order);
+    if (img) return ctx.drawImage(img, 0, 0);
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'center';
+    ctx.font = `bold 84px ${SERIF}`;
+    ctx.fillText(names[row]!.toUpperCase(), W / 2, BAND_FALLBACK[row]!.baseline, FACE.w - 60);
+  });
+  // Octopus icons (top left), one per icon on the card (a dark disc if the picture didn't load), and the card number (top right).
   const octopus = part('octopus');
-  for (let i = 0; i < card.octopus; i++) ctx.drawImage(octopus, 84 + i * (octopus.width + 12), 78);
+  for (let i = 0; i < card.octopus; i++) {
+    if (octopus) ctx.drawImage(octopus, 84 + i * (octopus.width + 12), 78);
+    else {
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(122 + i * 90, 120, 36, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
   ctx.fillStyle = '#111';
   ctx.textAlign = 'right';
   ctx.font = `bold 100px ${SERIF}`;
@@ -80,19 +109,14 @@ function picture(card: CommandCard, parts: Map<string, HTMLImageElement>): Promi
 }
 
 /**
- * Draw every card and return card id → picture URL. Cards that look the same share a picture. If a part fails to load, the
- * result is empty and the game uses the printed card pictures instead.
+ * Draw every card and return card id → picture URL. Cards that look the same share a picture. A part that fails to load is
+ * replaced by type (BAND_FALLBACK), so the picture always shows the card's current orders.
  */
 export async function buildCardArt(cards: readonly CommandCard[], base = 'art/card-parts/'): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const todo = cards.filter((c) => !drawn.has(lookOf(c)));
   if (todo.length) {
-    let parts: Map<string, HTMLImageElement>;
-    try {
-      parts = await loadParts(todo, base);
-    } catch {
-      return out;
-    }
+    const parts = await loadParts(todo, base);
     for (let i = 0; i < todo.length; i += BATCH) {
       const batch = todo.slice(i, i + BATCH).filter((c) => !drawn.has(lookOf(c)));
       for (const c of batch) drawn.set(lookOf(c), picture(c, parts));

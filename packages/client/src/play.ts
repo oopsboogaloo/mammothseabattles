@@ -72,7 +72,7 @@ let session: Session | undefined;
 let cards = new Map<string, CommandCard>();
 /** Card pictures drawn from the card list (card-art.ts): card id → picture URL. Empty until drawn, or if the parts don't load. */
 let drawnArt = new Map<string, string>();
-/** A card's picture: drawn from its orders, or else the printed card. */
+/** A card's picture, drawn from its orders (the printed picture only if drawing isn't possible at all). */
 const cardArt = (id: string) => drawnArt.get(id) ?? printedCardArt(id);
 let colours: Record<string, string> = {};
 let selectedCard: string | null = null;
