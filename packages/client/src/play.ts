@@ -166,9 +166,9 @@ let beginning = 0;
 async function begin(s: Session) {
   const mine = ++beginning;
   // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
-  const art = await buildCardArt(s.setup.commandCards);
+  const pictures = await buildCardArt(s.setup.commandCards);
   if (mine !== beginning) return;
-  drawnArt = art;
+  drawnArt = pictures;
   session = s;
   cards = new Map(s.setup.commandCards.map((c) => [c.id, c]));
   new Image().src = 'art/cards/back.webp';
