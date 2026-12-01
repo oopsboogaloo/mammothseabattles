@@ -114,11 +114,11 @@ function screen(html: string): HTMLElement {
 }
 const hideScreen = () => ($('#screen').hidden = true);
 
-/** The map chosen last time on this device. */
+/** The map chosen last time on this device, or else Board 1. */
 const MAP_KEY = 'msb-map';
 const chosenMap = () => {
   const id = localStorage.getItem(MAP_KEY);
-  return id && PROTOTYPE_MAPS[id] ? id : 'test-map';
+  return id && PROTOTYPE_MAPS[id] ? id : 'board-1'; // Board 1 is the play-test board (designer)
 };
 
 function startScreen() {

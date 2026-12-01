@@ -21,8 +21,9 @@ const INTO_MAP: readonly Direction[] = [2, 4, 3, 0];
 
 /** The maps the prototype can play: the map, its home ports in seat order, and each port's starting heading. */
 export const PROTOTYPE_MAPS: Readonly<Record<string, { name: string; map: GameMap; ports: readonly string[]; headings: readonly Direction[] }>> = {
-  'test-map': { name: 'Test map (1–4 players)', map: TEST_MAP, ports: TEST_MAP_PORTS, headings: INTO_MAP },
+  // Board 1 is the play-test board (designer); the test map stays for 3–4 players and for trying every feature.
   'board-1': { name: 'Board 1 (1–2 players)', map: BOARD_1, ports: BOARD_1_PORTS, headings: BOARD_1_HEADINGS },
+  'test-map': { name: 'Test map (1–4 players)', map: TEST_MAP, ports: TEST_MAP_PORTS, headings: INTO_MAP },
 };
 
 /**
