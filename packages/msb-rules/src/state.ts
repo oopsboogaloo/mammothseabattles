@@ -79,10 +79,17 @@ export interface GameMap {
   readonly hexes: Readonly<Record<string, MapHex>>;
   /** Wall reefs along hex edges (rules §3.2.0). */
   readonly wallReefs?: readonly MapEdge[];
+  /** Sand bars along hex edges (rules §3.2.0, v0.157): like a sandbank, they block the edge except at High tide. */
+  readonly sandBars?: readonly MapEdge[];
   readonly caves?: readonly MapCave[];
   readonly rotors?: readonly Rotor[];
   /** Shipwrecks placed when the map was built (rules §7.9: one per ship). */
   readonly startWrecks?: readonly string[];
+  /**
+   * Port tiles laid round the map for this game (rules §3.1.1, §8.2.4), for drawing: each tile's dock (its port hex), turned
+   * `turn` × 60° clockwise from the art as drawn, and mirrored first if `mirrored`. Their hexes are in `hexes` like any other.
+   */
+  readonly portTiles?: readonly { readonly dock: string; readonly turn: number; readonly mirrored: boolean }[];
   /** Treasure spawn points (rules §8.2.1): spawn number → hex key. */
   readonly spawnPoints?: Readonly<Record<string, string>>;
 }

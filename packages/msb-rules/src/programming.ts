@@ -4,6 +4,7 @@
  */
 
 import { Rng } from '@msb/engine';
+import type { SailOrder } from './cards';
 import type { RulesConfig } from './config';
 import { allSlots, cardsToDraw, slotKey } from './shipboard';
 import type { GameState, PlayerId, Ship } from './state';
@@ -16,6 +17,9 @@ export type ProgramAction =
   | { readonly type: 'remove'; readonly ship: string; readonly slot: string }
   | { readonly type: 'discard'; readonly ship: string; readonly card: string }
   | { readonly type: 'ready' };
+
+/** Two of the same Sail order stacked (§3.4): what they make (v0.153 Half + Half; v0.157 Row + Row). */
+export const STACKED_SAIL: Readonly<Partial<Record<SailOrder, SailOrder>>> = { half: 'full', rowAhead: 'rowAhead2', rowBack: 'rowBack2' };
 
 /** Where a second card stacked on a slot is kept (§3.4, v0.153): `steer1+` is the card on top of `steer1`. */
 export const stackKey = (slot: string): string => `${slot}+`;
@@ -30,8 +34,10 @@ export function canStack(state: GameState, ship: Ship, slot: string, card: strin
   if (under === undefined || ship.program[stackKey(slot)] !== undefined) return false;
   if (slot.startsWith('steer')) return true;
   if (!slot.startsWith('sail')) return false;
+  // In a Sail slot: Half on Half (= Full Sail), Row Ahead 1 on Row Ahead 1 (= Row Ahead 2), Row Back 1 on Row Back 1 (= Row Back 2).
   const sailOf = (id: string) => state.setup.commandCards.find((c) => c.id === id)?.sail;
-  return sailOf(under) === 'half' && sailOf(card) === 'half';
+  const sail = sailOf(under);
+  return sail !== undefined && sail in STACKED_SAIL && sailOf(card) === sail;
 }
 
 /** Ships a player programs: her own, afloat (sunk ships wait for Upkeep, §7.8). */

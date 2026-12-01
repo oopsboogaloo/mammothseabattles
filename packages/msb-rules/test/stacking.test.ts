@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PendingDecision, ResolutionContext } from '@msb/engine';
-import { Direction, distance, hex, hexKey } from '@msb/hex';
+import { Direction, distance, hex, hexKey, neighbor } from '@msb/hex';
 import {
   DEFAULT_CONFIG,
   HIDDEN,
@@ -147,6 +147,26 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     s.ships['A-ship']!.program = { steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': easePort(1) };
     Object.assign(s, { phase: 'resolving', part: 1 });
     expect(viewShip(s, 'B', s.ships['A-ship']!).program).toEqual({ steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': HIDDEN });
+  });
+
+  it('two Row Ahead 1 make Row Ahead 2, two Row Back 1 make Row Back 2 (v0.157); other rows don\'t stack', () => {
+    const s = start();
+    const ra = (n: number) => find({ sail: 'rowAhead' }, n);
+    const rb = (n: number) => find({ sail: 'rowBack' }, n);
+    give(s, ra(0), ra(1), rb(0), rb(1));
+    const a = s.ships['A-ship']!;
+    a.program = { sail1: ra(0) };
+    expect(canStack(s, a, 'sail1', ra(1), DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', rb(0), DEFAULT_CONFIG)).toBe(false);
+    // From O facing north: Row Back 2 ends two hexes south, Row Ahead 2 two hexes north; she keeps her heading.
+    a.program = { sail1: rb(0), 'sail1+': rb(1) };
+    const events = run(s, (m) => moveShip(m, a));
+    expect(events[0]).toMatchObject({ type: 'SailSet', order: 'rowBack2' });
+    expect(a.pos).toEqual(neighbor(neighbor(O, 3), 3));
+    expect(a.heading).toBe(N);
+    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': ra(1) } });
+    run(s, (m) => moveShip(m, a));
+    expect(a.pos).toEqual(neighbor(neighbor(O, N), N));
   });
 
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {

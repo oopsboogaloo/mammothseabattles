@@ -1,15 +1,15 @@
 /**
- * Board 1: the designer's two-lobe board (122 hexes), with a 4-hex port card on the east edge and a mirrored copy on the west
- * edge, for 1–2 players. The printed art is packages/client/public/art/maps/board-1.webp (built by tools/build-board-1.py).
+ * Board 1: the designer's two-lobe board (122 hexes). Port cards are laid round it for each game (ports.ts); the printed art is
+ * packages/client/public/art/maps/board-1.webp and port-card.webp (built by tools/build-board-1.py).
  *
  * Hexes are written here as the printed board's (column, row), flat-topped odd-q offset as in the art's grid (column 0 = the
- * board's west edge, row 0 = its top). The port columns sit outside it (−2, −1 west; 13, 14 east). Each is shifted two columns
- * right for the rules' axial keys, so every column is ≥ 0 (two columns keep the odd/even pattern).
+ * board's west edge, row 0 = its top). Each is shifted two columns right for the rules' axial keys (two columns keep the
+ * odd/even pattern), as the art's grid is.
  *
  * The arrows and their turns are read from the art. Turns are in hex sides, + = clockwise; the art marks them with a circled number.
  */
 
-import { hex, hexKey, type Direction } from '@msb/hex';
+import { hex, hexKey } from '@msb/hex';
 import type { Current, GameMap, MapHex, Rotor, Terrain } from '@msb/msb-rules';
 
 const SHIFT = 2;
@@ -26,15 +26,15 @@ const COLUMNS: readonly [number, number, number][] = [
 ];
 
 const TERRAIN: Readonly<Record<string, Terrain>> = {
-  // Islands with sandy shores, and the port cards' castle beach.
+  // Islands with sandy shores.
   ...Object.fromEntries(
-    [[3, 0], [1, 2], [7, 3], [0, 5], [0, 6], [6, 6], [9, 8], [5, 9], [12, 10], [8, 14], [9, 13], [10, 13], [11, 12], [-1, 3], [13, 13]].map(
+    [[3, 0], [1, 2], [7, 3], [0, 5], [0, 6], [6, 6], [9, 8], [5, 9], [12, 10], [8, 14], [9, 13], [10, 13], [11, 12]].map(
       ([c, r]) => [o(c!, r!), 'beach' as Terrain],
     ),
   ),
-  // Islands ringed by cliffs, and the port towns.
+  // Islands ringed by cliffs.
   ...Object.fromEntries(
-    [[6, 2], [3, 4], [3, 6], [9, 7], [11, 9], [7, 12], [5, 12], [4, 13], [5, 13], [-2, 2], [-2, 3], [14, 12], [14, 13]].map(
+    [[6, 2], [3, 4], [3, 6], [9, 7], [11, 9], [7, 12], [5, 12], [4, 13], [5, 13]].map(
       ([c, r]) => [o(c!, r!), 'cliff' as Terrain],
     ),
   ),
@@ -87,7 +87,7 @@ const ROTORS: readonly Rotor[] = [
   // The 3-hex ring round the corner of (6,14), (7,13) and (7,14): clockwise, 120° (marked 2).
   { moves: { [o(6, 14)]: o(7, 13), [o(7, 13)]: o(7, 14), [o(7, 14)]: o(6, 14) }, turn: 2, strength: 1 },
   // The maelstrom: the triple ring round the corner of (7,5), (8,5) and (8,6), anticlockwise, marked 3 (180°).
-  // ❓ How it acts isn't settled (rules §6.6, Q20): for now a single-step 3-hex rotor turning 180°.
+  // ✅ Designer (Q72, v0.157): a single-step 3-hex rotor turning 180°.
   { moves: { [o(7, 5)]: o(8, 6), [o(8, 6)]: o(8, 5), [o(8, 5)]: o(7, 5) }, turn: -3, strength: 1 },
 ];
 
@@ -98,15 +98,9 @@ function buildHexes(): Record<string, MapHex> {
     hexes[key] = { terrain: TERRAIN[key] ?? 'sea', ...FEATURES[key] };
   };
   for (const [c, first, last] of COLUMNS) for (let r = first; r <= last; r++) add(c, r);
-  // The port cards: dock (sea, the home port) and castle beach in the column next to the board, the town beyond.
-  for (const [c, r] of [[-1, 2], [-1, 3], [-2, 2], [-2, 3], [13, 12], [13, 13], [14, 12], [14, 13]] as const) add(c, r);
   return hexes;
 }
 
-/** Home ports, in seat order: the west dock, then the east dock. */
-export const BOARD_1_PORTS: readonly string[] = [o(-1, 2), o(13, 12)];
-/** Each port's starting heading, out of the dock towards the board: north-east (west port), north-west (east port). */
-export const BOARD_1_HEADINGS: readonly Direction[] = [1, 5];
 
 export const BOARD_1: GameMap = {
   id: 'board-1',
@@ -117,6 +111,13 @@ export const BOARD_1: GameMap = {
     { hex: o(9, 7), side: 2, letter: 'A' },
   ],
   rotors: ROTORS,
+  // The dotted sand trails along four edges: sand bars (rules §3.2.0, v0.157), blocking at Mid and Low tide.
+  sandBars: [
+    { hex: o(2, 1), side: 3 },
+    { hex: o(4, 3), side: 1 },
+    { hex: o(1, 5), side: 3 },
+    { hex: o(5, 7), side: 1 },
+  ],
   // Spawn points are tokens placed for each game (rules §8.2.1): a spread across open sea for now.
   spawnPoints: {
     '1': o(2, 2),
@@ -129,5 +130,6 @@ export const BOARD_1: GameMap = {
     '8': o(6, 13),
     '9': o(10, 8),
   },
-  startWrecks: [o(4, 7), o(9, 11)],
+  // One per ship (rules §7.9), up to 8, spread over open sea.
+  startWrecks: [o(4, 7), o(9, 11), o(6, 4), o(10, 12), o(2, 6), o(7, 11), o(3, 1), o(11, 8)],
 };

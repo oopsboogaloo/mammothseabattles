@@ -1,7 +1,8 @@
-"""Builds the printed art for board 1 (packages/client/public/art/maps/board-1.{webp,json}) from the designer's scans:
-art-src/boards/board-1.png (the two-lobe board) and art-src/boards/port-card.png (the 4-hex port card). The port card goes on the
-east edge as drawn, and mirrored on the west edge (mirrored rather than turned, so its columns fit the hex grid there).
-The board's hex grid is the same as the earlier prototype boards (whirlpools.json), scaled to this scan.
+"""Builds the printed art for board 1 from the designer's scans (art-src/boards):
+- packages/client/public/art/maps/board-1.webp + .json: the two-lobe board and its hex grid (the same grid as the earlier prototype
+  boards, whirlpools.json, scaled to this scan; columns numbered from 2, as in packages/msb-data/src/board-1.ts);
+- packages/client/public/art/maps/port-card.webp + .json: the 4-hex port card at the board's hex size, and its dock hex's centre.
+The game lays the port cards round the board when a game starts (packages/client/src/board-art.ts), wherever the setup put them.
 Run: python3 tools/build-board-1.py"""
 import json, math
 from pathlib import Path
@@ -16,32 +17,19 @@ card = Image.open(ROOT / 'art-src/boards/port-card.png').convert('RGBA')
 sx, sy = board.width / ref['width'], board.height / ref['height']
 S = ref['size'] * sx                      # hex radius in the scan
 H = math.sqrt(3) * S
-ox, oy = ref['originX'] * sx, ref['originY'] * sy
-SHIFT = 2                                 # two columns for the west port: board columns move right by 2 (parity kept)
-dx = 1.5 * S * SHIFT
-originX = ox                              # column numbers already include the shift
-centre = lambda c, r: (originX + 1.5 * S * c, oy + H * (r + 0.5 * (c & 1)))
+SHIFT = 2                                 # columns numbered from 2 (see board-1.ts)
+originX = ref['originX'] * sx - 1.5 * S * SHIFT
+originY = ref['originY'] * sy
+board.save(OUT / 'board-1.webp', quality=86, method=6)
+(OUT / 'board-1.json').write_text(json.dumps({'width': board.width, 'height': board.height, 'size': round(S, 3),
+    'originX': round(originX, 3), 'originY': round(originY, 3), 'layout': 'flat odd-q',
+    'hexes': [[c + SHIFT, r] for c, r in ref['hexes']]}))
 
-# The port card: the 4 hexes' bounding box, its hex size, and the centre of its dock hex (top of its left column).
-cb = card.getchannel('A').getbbox()
-card = card.crop(cb)
-cS = card.width / 3.5                     # 2 columns of flat-topped hexes: 3.5 hex radii wide
-k = S / cS
+# The port card: dock (top of the left column) and castle beach below it; the town's two hexes to the right.
+card = card.crop(card.getchannel('A').getbbox())
+k = S / (card.width / 3.5)                # 2 columns of flat-topped hexes: 3.5 hex radii wide
 card = card.resize((round(card.width * k), round(card.height * k)), Image.LANCZOS)
-cS = S
-dock = (cS, card.height - math.sqrt(3) * cS * 1.5)   # left column: dock (top) and beach (bottom)
-
-W = math.ceil(centre(16, 0)[0] + S + 40)
-out = Image.new('RGBA', (W, board.height), (0, 0, 0, 0))
-out.alpha_composite(board, (round(dx), 0))
-ex, ey = centre(15, 12)                   # east port: dock hex (15, 12)
-out.alpha_composite(card, (round(ex - dock[0]), round(ey - dock[1])))
-mirrored = card.transpose(Image.FLIP_LEFT_RIGHT)
-wx, wy = centre(1, 2)                     # west port: dock hex (1, 2), mirrored
-out.alpha_composite(mirrored, (round(wx - (mirrored.width - dock[0])), round(wy - dock[1])))
-
-hexes = [[c + SHIFT, r] for c, r in ref['hexes']] + [[1, 2], [1, 3], [0, 2], [0, 3], [15, 12], [15, 13], [16, 12], [16, 13]]
-out.save(OUT / 'board-1.webp', quality=86, method=6)
-(OUT / 'board-1.json').write_text(json.dumps({'width': W, 'height': board.height, 'size': round(S, 3), 'originX': round(originX, 3),
-                                               'originY': round(oy, 3), 'layout': 'flat odd-q', 'hexes': hexes}))
-print(W, board.height, round(S, 2), len(hexes))
+dock = (S, card.height - H * 1.5)
+card.save(OUT / 'port-card.webp', quality=88, method=6)
+(OUT / 'port-card.json').write_text(json.dumps({'size': round(S, 3), 'dockX': round(dock[0], 2), 'dockY': round(dock[1], 2)}))
+print(board.size, round(S, 2), card.size, dock)

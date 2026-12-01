@@ -15,7 +15,7 @@ export type SinkReason = 'row' | 'crew' | 'edge' | 'deathReef';
 export type MoveCause = 'sail' | 'row' | 'push' | 'current' | 'drift';
 
 /** What stopped a ship (rules §3.2.0, §6.1, §6.5). */
-export type StopReason = 'cliff' | 'beach' | 'wallReef' | 'ship' | 'anchored' | 'edge' | 'stuck';
+export type StopReason = 'cliff' | 'beach' | 'sandBar' | 'wallReef' | 'ship' | 'anchored' | 'edge' | 'stuck';
 
 export type GameEvent =
   | { readonly type: 'PlayerReady'; readonly rule: '5.1'; readonly player: PlayerId }
