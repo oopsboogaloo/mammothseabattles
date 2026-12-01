@@ -26,7 +26,7 @@ export const stackKey = (slot: string): string => `${slot}+`;
 
 /**
  * §3.4 (v0.153): may this card go on top of the one already in this slot? Only in a Sail or Steer slot, one extra card, and in a
- * Sail slot only Half Sail on Half Sail (together they make Full Sail). Steer cards stack freely: their turns add up.
+ * Sail slot only a pair that makes a bigger order (Half + Half, Row + Row) or an Anchor with a move. Steer cards stack freely: their turns add up.
  */
 export function canStack(state: GameState, ship: Ship, slot: string, card: string, config: RulesConfig): boolean {
   if (!config.stackCards || ship.blocked.includes(slot)) return false;
@@ -34,10 +34,13 @@ export function canStack(state: GameState, ship: Ship, slot: string, card: strin
   if (under === undefined || ship.program[stackKey(slot)] !== undefined) return false;
   if (slot.startsWith('steer')) return true;
   if (!slot.startsWith('sail')) return false;
-  // In a Sail slot: Half on Half (= Full Sail), Row Ahead 1 on Row Ahead 1 (= Row Ahead 2), Row Back 1 on Row Back 1 (= Row Back 2).
+  // In a Sail slot: Half on Half (= Full Sail), Row Ahead 1 on Row Ahead 1 (= Row Ahead 2), Row Back 1 on Row Back 1 (= Row Back 2);
+  // or an Anchor with any one other Sail-band order, either way up: she moves, then drops anchor (v0.159).
   const sailOf = (id: string) => state.setup.commandCards.find((c) => c.id === id)?.sail;
   const sail = sailOf(under);
-  return sail !== undefined && sail in STACKED_SAIL && sailOf(card) === sail;
+  const top = sailOf(card);
+  if ((sail === 'anchor') !== (top === 'anchor')) return true;
+  return sail !== undefined && sail in STACKED_SAIL && top === sail;
 }
 
 /** Ships a player programs: her own, afloat (sunk ships wait for Upkeep, §7.8). */

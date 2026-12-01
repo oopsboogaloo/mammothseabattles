@@ -231,11 +231,26 @@ export function inOwnPort(state: GameState, ship: Ship): boolean {
  * out normally, less the hex already used.
  */
 export function moveShip(m: MoveContext, ship: Ship): void {
-  const { state, config, part } = m;
+  const { state, part } = m;
   if (ship.stuck || ship.refitting) return;
   const cards = cardsInSlot(state, ship, `sail${part}`);
+  // An Anchor stacked with a move (§3.4, v0.159): the move first, then she drops anchor (it goes last).
+  const anchorAfter = cards.length === 2 && cards.some((c) => c.sail === 'anchor');
+  if (anchorAfter) {
+    setSail(m, ship, cards.find((c) => c.sail !== 'anchor')!.sail);
+    if (ship.status !== 'afloat') return; // sunk on the way (the map edge, a death reef)
+    ship.sail = 'none';
+    ship.anchored = true;
+    m.ctx.emit({ type: 'SailSet', rule: '6.1', ship: ship.id, sail: 'none', order: 'anchor', after: true });
+    return;
+  }
   // Two of the same Sail order stacked make the bigger one (§3.4): Half + Half = Full, Row + Row = Row 2.
-  const order = cards.length === 2 ? STACKED_SAIL[cards[0]!.sail] : cards[0]?.sail;
+  setSail(m, ship, cards.length === 2 ? STACKED_SAIL[cards[0]!.sail] : cards[0]?.sail);
+}
+
+/** Set her sail (or row, or anchor) by this order, and move. */
+function setSail(m: MoveContext, ship: Ship, order: SailOrder | undefined): void {
+  const { state, config } = m;
   const sail: SailLevel = order === 'half' || order === 'full' ? order : 'none';
   ship.sail = sail;
   ship.anchored = order === 'anchor';

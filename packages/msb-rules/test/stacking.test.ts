@@ -169,6 +169,40 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     expect(a.pos).toEqual(neighbor(neighbor(O, N), N));
   });
 
+  it('an Anchor stacks with any one move, either way up: she moves, then drops anchor (v0.159)', () => {
+    const s = start();
+    const ra = find({ sail: 'rowAhead' });
+    const an = (n: number) => find({ sail: 'anchor' }, n);
+    give(s, ra, half1, an(0), an(1));
+    const a = s.ships['A-ship']!;
+    a.program = { sail1: an(0) };
+    expect(canStack(s, a, 'sail1', ra, DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', an(1), DEFAULT_CONFIG)).toBe(false); // two Anchors: no
+    a.program = { sail1: half1 };
+    expect(canStack(s, a, 'sail1', an(0), DEFAULT_CONFIG)).toBe(true);
+    // Row Ahead 1 + Anchor: one hex north, then anchored at No Sail for the rest of the Part.
+    a.program = { sail1: ra, 'sail1+': an(0) };
+    const events = run(s, (m) => moveShip(m, a));
+    expect(events.filter((e) => e.type === 'SailSet')).toEqual([
+      { type: 'SailSet', rule: '6.1', ship: 'A-ship', sail: 'none', order: 'rowAhead' },
+      { type: 'SailSet', rule: '6.1', ship: 'A-ship', sail: 'none', order: 'anchor', after: true },
+    ]);
+    expect(a.pos).toEqual(neighbor(O, N));
+    expect(a.anchored).toBe(true);
+    // Now nobody can push her: B rows into her and stops.
+    const b = s.ships['B-ship']!;
+    Object.assign(b, { pos: neighbor(neighbor(O, N), 3 as Direction), heading: N, program: { sail1: ra } });
+    run(s, (m) => moveShip(m, b));
+    expect(a.pos).toEqual(neighbor(O, N));
+    expect(b.pos).toEqual(neighbor(neighbor(O, N), 3 as Direction));
+    // Sunk on the way (rowing off the map edge): no anchor.
+    const edge = start();
+    Object.assign(edge.ships['A-ship']!, { pos: hex(0, -4), program: { sail1: an(0), 'sail1+': ra } });
+    const sank = run(edge, (m) => moveShip(m, edge.ships['A-ship']!));
+    expect(edge.ships['A-ship']!.status).not.toBe('afloat');
+    expect(sank.some((e) => e.type === 'SailSet' && e.order === 'anchor')).toBe(false);
+  });
+
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {
     const s = start();
     give(s, easePort(0), easePort(1));

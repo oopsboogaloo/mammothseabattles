@@ -501,7 +501,7 @@ function renderHand() {
   }
   const hand = ship.hand;
   const placed = Object.keys(ship.program).length;
-  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap ${hand.length - S().config.handLimit} more card${hand.length - S().config.handLimit === 1 ? '' : 's'} to discard</b> (or Back to change your orders)` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), two Row Ahead 1 (= Row Ahead 2) or two Row Back 1 (= Row Back 2)`}</div>`;
+  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap ${hand.length - S().config.handLimit} more card${hand.length - S().config.handLimit === 1 ? '' : 's'} to discard</b> (or Back to change your orders)` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), two Row Ahead 1 (= Row Ahead 2), two Row Back 1 (= Row Back 2), or an Anchor with any move (move, then anchor)`}</div>`;
   const W = el.clientWidth || 600, H = el.clientHeight || 200;
   const n = hand.length;
   // A big hand shows a window of cards spread out; the others bunch up at the sides, with ‹ › to move the window.
@@ -882,7 +882,7 @@ function caption(e: GameEvent): string | null {
   switch (e.type) {
     case 'TurnStarted': return `Turn ${e.turn}`;
     case 'PartStarted': return `<b>Part ${PART_NAME[e.part]}</b>: cards revealed`;
-    case 'SailSet': return `${n(e.ship)}: ${ORDER_WORD[e.order] ?? esc(e.order)}`;
+    case 'SailSet': return e.after ? `⚓ ${n(e.ship)} drops anchor` : `${n(e.ship)}: ${ORDER_WORD[e.order] ?? esc(e.order)}`;
     case 'ShipMoved': return e.cause === 'sail' || e.cause === 'row' ? null : `${n(e.ship)} ${e.cause === 'push' ? 'is pushed' : e.cause === 'current' ? 'is carried by the current' : 'drifts'}`;
     case 'ShipStopped': return `${n(e.ship)} stops (${e.by})`;
     case 'ShipRammed': return `💥 ${n(e.by)} rams ${n(e.ship)}`;
@@ -992,7 +992,7 @@ async function showEvent(e: GameEvent, ms: () => number, text: string | null): P
       if (x) {
         x.sail = e.sail;
         table.pulse(e.ship, '#ffffff', ms() * 1.5);
-        float(e.ship, `⛵ ${ORDER_WORD[e.order] ?? e.order}`);
+        float(e.ship, e.after ? '⚓ drops anchor' : `⛵ ${ORDER_WORD[e.order] ?? e.order}`);
       }
       renderTable();
       await sleep(ms());
@@ -1241,6 +1241,7 @@ function beatWhat(beat: Beat, before: BoardSnapshot, after: BoardSnapshot): stri
     const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')).length;
     const id = [card('sail'), after.revealed[ship]?.['sail+']].filter(Boolean).join(' + ');
     const dir = DIRECTION_NAMES[(before.ships[ship] as BoardSnapshot['ships'][string]).heading];
+    if (set.after) return `${shipName(ship)}: drops anchor (card ${id})`;
     const main = `${shipName(ship)}: ${ORDER_WORD[set.order] ?? set.order}${id ? ` (card ${id})` : ''}${moved ? `: ${moved} hex${moved === 1 ? '' : 'es'} ${ROW_WAY[set.order] ?? dir}` : ': stays put'}`;
     return [main, ...others((e) => e.type === 'SailSet' || (e.type === 'ShipMoved' && e.ship === ship && (e.cause === 'sail' || e.cause === 'row')))].join(' · ');
   }
@@ -1266,6 +1267,7 @@ function beatWhy(beat: Beat, before: BoardSnapshot): string {
       const stop = beat.events.find((e) => e.type === 'ShipStopped' && e.ship === set.ship) as Extract<GameEvent, { type: 'ShipStopped' }> | undefined;
       const stopped = stop ? ` She was stopped by ${STOP_WORD[stop.by] ?? stop.by} after ${moved} hex${moved === 1 ? '' : 'es'} (§3.2.0).` : '';
       if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' || set.order === 'rowBack2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
+      if (set.after) return 'Anchor stacked with a move: she moved first, and now nothing can move her for the rest of this Part (no currents, drift or pushing); she can still steer (§3.4).';
       if (set.order === 'anchor') return "Anchor: she doesn't move, and nothing can move her this Part (§6.1).";
       if (set.order === 'none') return "No Sail card in this Part's Move slot: she doesn't sail (§6.1).";
       const card = S().setup.weatherCards.find((w) => w.id === before.weather);

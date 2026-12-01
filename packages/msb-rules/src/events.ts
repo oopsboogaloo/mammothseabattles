@@ -64,7 +64,7 @@ export type GameEvent =
   | { readonly type: 'SlotRepaired'; readonly rule: '7.6'; readonly ship: ShipId; readonly slot: string }
   | { readonly type: 'CrewHealed'; readonly rule: '7.6'; readonly ship: ShipId; readonly crew: string }
   | { readonly type: 'CardLost'; readonly rule: '7.3'; readonly ship: ShipId; readonly slot: string; readonly card: string }
-  | { readonly type: 'SailSet'; readonly rule: '6.1'; readonly ship: ShipId; readonly sail: SailLevel; readonly order: string }
+  | { readonly type: 'SailSet'; readonly rule: '6.1'; readonly ship: ShipId; readonly sail: SailLevel; readonly order: string; readonly after?: true }
   /** `cave`: the letter of the sea cave she went through to get there (the two hexes aren't next to each other, rules §3.2.2). */
   | { readonly type: 'ShipMoved'; readonly rule: '6'; readonly ship: ShipId; readonly from: Hex; readonly to: Hex; readonly cause: MoveCause; readonly cave?: string }
   /** `blocked`: the hex that stopped her (for a wall reef, the hex beyond it); none when her own anchor or stranding holds her. */
