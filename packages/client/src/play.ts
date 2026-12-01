@@ -32,10 +32,11 @@ import {
   type Slot,
   type SlotRow,
 } from '@msb/msb-rules';
-import { ART_OUT_OF_DATE, prototypeSetup } from '@msb/msb-data';
+import { prototypeSetup } from '@msb/msb-data';
 import type { AiLevel, Personality } from '@msb/msb-ai';
 import { askAi } from './ai';
-import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt, weatherArt } from './data/content';
+import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt as printedCardArt, weatherArt } from './data/content';
+import { buildCardArt } from './card-art';
 import { PLAYER_COLOURS } from './game';
 import { drawBoard } from './board-art';
 import { Session } from './session';
@@ -63,23 +64,16 @@ const bandStyle = (row: SlotRow, id: string) => {
   const band = b1 - b0;
   return `background-image:url(${cardArt(id)});--bs:${(100 / band).toFixed(1)}%;--bp:${((b0 / (1 - band)) * 100).toFixed(1)}%`;
 };
-/** A label over a band whose printed art is out of date (rules v0.153): what the card says now. */
-const sticker = (id: string, row: SlotRow, onCard = false) => {
-  if (ART_OUT_OF_DATE[id] !== row) return '';
-  const [, b1] = BANDS[row];
-  // On a hand card it covers the printed order's name, at the foot of the band.
-  const at = onCard ? `top:${((b1 - 0.095) * 100).toFixed(1)}%;height:8%;` : '';
-  const text = describeBand(id, row);
-  // Long names ("Row Ahead Starboard") shrink to fit.
-  const fit = Math.min(1, 12 / text.length).toFixed(2);
-  return `<span class="sticker ${onCard ? 'on-card' : ''}" style="${at}--fit:${fit}" title="New order (rules v0.153–0.154): the picture is out of date">${text}</span>`;
-};
 const TIDE_NAME = { high: 'High', mid: 'Mid', low: 'Low' } as const;
 const STRENGTH_NAME: Record<string, string> = { deadCalm: 'Dead Calm', light: 'Light', firm: 'Firm', strong: 'Strong', gale: 'Gale', newFront: 'New Weather Front' };
 
 // ---------------- state ----------------
 let session: Session | undefined;
 let cards = new Map<string, CommandCard>();
+/** Card pictures drawn from the card list (card-art.ts): card id → picture URL. Empty until drawn, or if the parts don't load. */
+let drawnArt = new Map<string, string>();
+/** A card's picture: drawn from its orders, or else the printed card. */
+const cardArt = (id: string) => drawnArt.get(id) ?? printedCardArt(id);
 let colours: Record<string, string> = {};
 let selectedCard: string | null = null;
 /** With a big hand, the first card of the window spread out in full (the rest bunch at the sides). */
@@ -169,8 +163,9 @@ function startScreen() {
 async function begin(s: Session) {
   session = s;
   cards = new Map(s.setup.commandCards.map((c) => [c.id, c]));
-  // Fetch every card picture now, so a hand never shows blank cards while they load.
-  for (const src of [...cards.keys()].map(cardArt).concat("art/cards/back.webp")) new Image().src = src;
+  // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
+  drawnArt = await buildCardArt(s.setup.commandCards);
+  new Image().src = 'art/cards/back.webp';
   colours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, PLAYER_COLOURS[i]!]));
   const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), colours[seat.player]!]));
   const art = drawBoard(s.setup.map, ports);
@@ -322,8 +317,8 @@ function renderShipBoard() {
         if (top) b.classList.add('stacked');
         if (selectedCard && canStackHere(key, selectedCard)) b.classList.add('target');
         b.setAttribute('style', bandStyle(row, id));
-        b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${sticker(id, row)}${
-          top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span>${sticker(top, row)}</span>` : ''
+        b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${
+          top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span></span>` : ''
         }`;
         b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ' = Full Sail' : ''}` : describeBand(id, row);
         if (programmable)
@@ -429,7 +424,7 @@ function renderHand() {
   const lastX = x0 + left * bunch + (shown - 1) * step;
   hand.forEach((id, i) => {
     const inView = i >= left && i < left + shown;
-    const c = h(`<button class="card ${selectedCard === id ? 'sel' : ''} ${inView ? '' : 'bunched'}" style="background-image:url(${cardArt(id)}),url(art/cards/back.webp)" data-card="${id}" aria-label="Card ${cards.get(id)?.initiative}">${sticker(id, 'sail', true)}${sticker(id, 'steer', true)}</button>`);
+    const c = h(`<button class="card ${selectedCard === id ? 'sel' : ''} ${inView ? '' : 'bunched'}" style="background-image:url(${cardArt(id)}),url(art/cards/back.webp)" data-card="${id}" aria-label="Card ${cards.get(id)?.initiative}"></button>`);
     c.title = `${cards.get(id)?.initiative}: ${describeBand(id, 'sail')} / ${describeBand(id, 'steer')} / ${describeBand(id, 'action')}`;
     const k = i - left;
     const t = inView && shown > 1 ? k / (shown - 1) - 0.5 : 0;

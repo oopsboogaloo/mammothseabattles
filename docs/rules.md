@@ -1025,12 +1025,14 @@ _Things the designer has said they'll do or supply._
   *Designer's plan: little bobbles on the arrow, one per hex side turned.*
 - **Weather cards, Points-of-Sail aid**: make the weather cards bigger and print the Half / Full move on each edge, coloured by point of sail (§3.5, table there).
 - **Reprint 6 command cards** (v0.153): **240** and **320** Sail band *Anchor* → **Row Ahead 1**; **640** and **960** Steer band
-  *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**. Until then the digital version puts
-  a label over the changed band.
+  *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**.
 - **Reprint 10 more command cards** (v0.154), Sail band: **220** *Row Back 1* → **Row Back to Port**; **260** *Row Ahead 1* → **Row
   Ahead to Port**; **280** *Row Ahead 1* → **Row Ahead to Starboard**; **340** *Anchor* → **Row Back to Starboard**; **360b/380** *Row
-  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. New art needed
-  for the 5 new orders. (Initiative numbers no longer follow the Sail band on these cards.)
+  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. Row Ahead 2 art
+  supplied; the 4 diagonal rows still need art (the digital version turns the Row Ahead / Row Back boat 60° for now). (Initiative
+  numbers no longer follow the Sail band on these cards.)
+- The digital version now **draws the command cards from the designer's parts** (bands, pattern, one layer per order, octopus;
+  `packages/client/public/art/card-parts`) and the card list, so changes to the deck need no new card pictures there.
 - **Command deck list** (band combinations, unique initiative numbers) and **crew deck list** (≥ 50 cards).
 - **Fix the duplicate 360 card**: *Row Ahead 1 / Hard About / Repair* should be **380** (the other, *Row Back 1 / Hard About / Heal*, stays 360). Correct the card art and `data/cards/command-cards.csv`.
 
