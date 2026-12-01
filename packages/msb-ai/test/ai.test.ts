@@ -3,7 +3,6 @@ import { Rng, createDecision } from '@msb/engine';
 import { hex, hexKey, neighbor, type Direction } from '@msb/hex';
 import { prototypeSetup } from '@msb/msb-data';
 import {
-  HOLD_FIRE,
   KNOCK_LOOSE,
   REFIT,
   RETURN_HEADING,
@@ -244,9 +243,8 @@ describe('answering questions mid-turn', () => {
     return answerDecision(s, config);
   };
 
-  it('fires on every enemy in its broadside; knocks treasure loose towards its own port', () => {
+  it('knocks treasure loose towards its own port', () => {
     const s = game(2);
-    expect(ask(s, HOLD_FIRE, ['fire:P2-ship', 'hold:P2-ship'])).toEqual({ type: 'answer', choice: 0 });
     const home = s.teams['T1']!.homePort;
     expect(ask(s, KNOCK_LOOSE, ['damage', hex(4, 0), neighbor(home, 1)])).toEqual({ type: 'answer', choice: 2 });
   });

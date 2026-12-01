@@ -59,7 +59,7 @@ export type GameEvent =
   | { readonly type: 'ShipStranded'; readonly rule: '6.7'; readonly ship: ShipId }
   | { readonly type: 'ShipFreed'; readonly rule: '6.7'; readonly ship: ShipId }
   | { readonly type: 'ShipReturned'; readonly rule: '7.8'; readonly ship: ShipId; readonly at: Hex; readonly heading: Direction }
-  | { readonly type: 'CannonFired'; readonly rule: '7.1'; readonly ship: ShipId; readonly targets: readonly ShipId[]; readonly spared: readonly ShipId[] }
+  | { readonly type: 'CannonFired'; readonly rule: '7.1'; readonly ship: ShipId; readonly targets: readonly ShipId[] }
   | { readonly type: 'PortGunsFired'; readonly rule: '8.2.4'; readonly team: string; readonly targets: readonly ShipId[] }
   | { readonly type: 'SlotRepaired'; readonly rule: '7.6'; readonly ship: ShipId; readonly slot: string }
   | { readonly type: 'CrewHealed'; readonly rule: '7.6'; readonly ship: ShipId; readonly crew: string }

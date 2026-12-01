@@ -5,7 +5,7 @@
  */
 
 import { distance, neighbor, type Direction, type Hex } from '@msb/hex';
-import { KNOCK_LOOSE, HOLD_FIRE, RETURN_HEADING, RETURN_HEX, type Action, type GameState, type Player, type RulesConfig, type Ship, type Team } from '@msb/msb-rules';
+import { KNOCK_LOOSE, RETURN_HEADING, RETURN_HEX, type Action, type GameState, type Player, type RulesConfig, type Ship, type Team } from '@msb/msb-rules';
 import { distanceMap, distanceOf } from './distance';
 import { goals, planningWeather } from './plan';
 
@@ -26,9 +26,6 @@ export function answerDecision(state: GameState, config: RulesConfig): Action {
   const home = (state.teams[player.team] as Team).homePort;
   const toGoal = () => distanceMap(state, goals(state, { ...ship, carrying: false }), planningWeather(state), config);
   switch (d.kind) {
-    case HOLD_FIRE:
-      // Asked for every enemy in the broadside (teammates are never targets): always fire.
-      return { type: 'answer', choice: options.findIndex((o) => String(o).startsWith('fire')) };
     case KNOCK_LOOSE:
       // Always knock it loose (denies the rival a score), into the hex nearest our own port.
       return { type: 'answer', choice: 1 + best(options.slice(1) as Hex[], (h) => distance(h, home)) };

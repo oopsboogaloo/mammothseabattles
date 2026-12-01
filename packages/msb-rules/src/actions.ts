@@ -15,7 +15,6 @@ import type { GameState, Ship } from './state';
 import { takeDamage } from './take-damage';
 import { offerKnockLoose } from './treasure';
 
-export const HOLD_FIRE = 'holdFire';
 export const REPAIR_SLOT = 'repairSlot';
 export const HEAL_CREW = 'healCrew';
 
@@ -47,7 +46,7 @@ export function actionOrder(state: GameState, ships: readonly Ship[], part: Part
   return ids.map((id) => state.ships[id] as Ship);
 }
 
-/** §7.1: fire both broadsides. Every enemy in the arcs is hit (1 DD each) unless the firer holds fire on her. */
+/** §7.1: fire both broadsides. Every enemy in the arcs is hit (1 DD each); there's no holding fire (v0.158). */
 function fire(state: GameState, ship: Ship, part: Part, config: RulesConfig, ctx: ResolutionContext<GameEvent>): void {
   const others = Object.values(state.ships).filter((s) => s.status === 'afloat' && s.id !== ship.id);
   const ids = cannonTargets(
@@ -57,13 +56,8 @@ function fire(state: GameState, ship: Ship, part: Part, config: RulesConfig, ctx
     fireContext(state),
     config,
   );
-  const targets: string[] = [];
-  const spared: string[] = [];
-  for (const id of ids) {
-    const choice = ctx.ask(createDecision(HOLD_FIRE, ship.player, [`fire:${id}`, `hold:${id}`]));
-    (choice.startsWith('fire') ? targets : spared).push(id);
-  }
-  ctx.emit({ type: 'CannonFired', rule: '7.1', ship: ship.id, targets, spared });
+  const targets = ids;
+  ctx.emit({ type: 'CannonFired', rule: '7.1', ship: ship.id, targets });
   // Each target only takes her own damage, so none of them can sink before her turn to be hit.
   for (const id of targets) {
     // §8.2.3: instead of the DD, she may knock a carrier's treasure loose.

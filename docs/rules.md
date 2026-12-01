@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.157**
+> Status: **Draft v0.158**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -362,6 +362,7 @@ A turn has **3 steps**. Programming happens once per turn and covers all 3 steps
 ### 5.1 Programming
 1. **Draw command cards**: one per command-card icon on your **healthy** crew (§3.6).
    You **keep unplayed cards** from turn to turn. **Hand limit 9**: draw, program, then **discard down to 9** if needed.
+   *(Prototype, v0.158: you discard when you say you're done programming, not before.)*
 2. All players at the same time place cards face down into their ship board's 3 × 3 slots (up to 9).
 3. **Reveal one Part at a time**, as each Part resolves.
 4. **Used cards** are gathered, **roughly shuffled**, and put on the **bottom of the deck** (online: shuffle them, then place them under the deck).
@@ -683,8 +684,7 @@ Ideas to playtest:
 - **Each target hit takes 1 DD** (§7.2).
 - **Targets: every enemy ship in both arcs is hit**, so one Fire Cannons order can hit several ships.
   - **No friendly fire**: teammates are never hit.
-  - **Holding fire**: the firing player may choose **not to fire at any particular target** (e.g. to spare a temporary ally in free-for-all,
-    or to avoid a ship they'd rather not provoke). Everything else in the arcs is hit.
+  - **No holding fire** *(designer, v0.158; was optional since v0.40)*: you can't choose to spare an enemy in your arcs.
 - **Other ships don't block** cannon fire: every enemy in the arc is hit.
 - **Other weapons** (forward, aft, special) come only from **crew and equipment**; there's no ammunition or reload limit.
 - **Cannon fire does not pass through whirlpool portals or sea caves.**
@@ -770,7 +770,7 @@ For the physical game this could be a **custom d12 with icons**; online it's a l
   - **Recruit** back up to **3 crew**, drawn **at random** from the crew deck.
   - A ship may do **only part** of a refit (e.g. just recruit), but it **still costs the next turn**.
 - **Cost: the next turn**: she spends the following turn in port and **can't do anything** (no sailing, steering or actions).
-  She **still draws cards** as normal.
+  She **still draws cards** as normal. *(Prototype, v0.158: with nothing to program, her player's turn is skipped at once.)*
 - The home port's guns (§8.2.4) protect her while she refits.
 
 ### 7.8 Sinking and coming back
@@ -1092,6 +1092,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.158 — Designer: §7.1 **no holding fire**: every enemy in your arcs is hit. Prototype: discard down to the hand limit only on Done (§5.1); a player whose ships are all refitting or sunk skips programming at once (§7.7).
 - v0.157 — Designer: Q72 the maelstrom turns 180° (as marked); Q73 sand trails are **sand bars** (§3.2.0), blocking their edge at Mid and Low tide; §3.4 two Row Ahead 1 = Row Ahead 2 and two Row Back 1 = Row Back 2; §5 port layouts (opposite, near, random; ports 3+ hexes apart); two ships per team in the prototype (§8.6), the second ship starting in front of the port (❓ assumed).
 - v0.156 — §7.2 gentler damage die (designer): 6–7 now 1 Ship or 1 Crew, 8–9 now 1 + 1, 10–11 now 2 Ship or 2 Crew; average 0.7 of each per DD (was 0.9). Saved games keep their die.
 - v0.155 — §7.2 chaining criticals kept: one DD can very rarely sink a healthy ship (7+ Ship damage about 1 in 11,800); designer accepts it as rare. Board 1 open questions Q72 (maelstrom) and Q73 (sand trails).

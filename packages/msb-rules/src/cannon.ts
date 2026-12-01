@@ -1,6 +1,6 @@
 /**
  * Cannon fire (rules §7.1): both broadsides, 60° wedges abeam, range 4; every enemy in either arc is hit
- * unless spared; no firing from, into or through fog unless the target is adjacent (v0.146); no firing through portals or caves.
+ * (v0.158: no holding fire); no firing from, into or through fog unless the target is adjacent (v0.146); no firing through portals or caves.
  */
 
 import { distance, hexEquals, hexKey, line, rotate, wedge, type Direction, type Hex } from '@msb/hex';

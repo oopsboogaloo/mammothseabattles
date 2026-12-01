@@ -4,7 +4,6 @@ import { Direction, distance, hex, hexKey, neighbor, type Hex } from '@msb/hex';
 import {
   DEFAULT_CONFIG,
   HEAL_CREW,
-  HOLD_FIRE,
   REPAIR_SLOT,
   RETURN_HEADING,
   RETURN_HEX,
@@ -84,7 +83,7 @@ describe('cannon fire (rules §7.1)', () => {
     place(s, 'C', hex(-2, 0)); // teammate, in the port arc
     program(s, 'A', 'fire');
     const { events } = act(s);
-    expect(events.find((e) => e.type === 'CannonFired')).toEqual({ type: 'CannonFired', rule: '7.1', ship: 'A-ship', targets: ['B-ship', 'D-ship'], spared: [] });
+    expect(events.find((e) => e.type === 'CannonFired')).toEqual({ type: 'CannonFired', rule: '7.1', ship: 'A-ship', targets: ['B-ship', 'D-ship'] });
     expect(events.filter((e) => e.type === 'DamageRolled' && e.source === 'cannon').map((e) => (e as { ship: string }).ship)).toEqual(['B-ship', 'D-ship']);
     const t = game();
     place(t, 'A', O, N);
@@ -93,15 +92,15 @@ describe('cannon fire (rules §7.1)', () => {
     expect(act(t).events.find((e) => e.type === 'CannonFired')).toMatchObject({ targets: [] });
   });
 
-  it('the firer may hold fire on any target', () => {
+  it('there is no holding fire: every enemy in the arcs is hit without asking (v0.158)', () => {
     const s = game();
     place(s, 'A', O, N);
     place(s, 'B', hex(2, 0));
     place(s, 'D', hex(-2, 1));
     program(s, 'A', 'fire');
-    const { events, asked } = act(s, MISS, (d) => (d.kind === HOLD_FIRE && String(d.options[0]).endsWith('B-ship') ? 1 : 0));
-    expect(asked.map((d) => d.kind)).toEqual([HOLD_FIRE, HOLD_FIRE]);
-    expect(events.find((e) => e.type === 'CannonFired')).toMatchObject({ targets: ['D-ship'], spared: ['B-ship'] });
+    const { events, asked } = act(s, MISS);
+    expect(asked).toEqual([]);
+    expect(events.find((e) => e.type === 'CannonFired')).toMatchObject({ targets: ['B-ship', 'D-ship'] });
   });
 
   it('fog: no firing from, into or through it; nor through a whirlpool', () => {
