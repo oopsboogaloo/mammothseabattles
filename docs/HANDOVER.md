@@ -28,6 +28,8 @@ For the next working session (which will have access to all the art). Written at
 - **Code**: TypeScript monorepo; rules are pure and deterministic (no `Math.random`, clock, DOM, network; enforced by `test/purity.test.ts`);
   every number in `packages/msb-rules/src/config.ts`; **100% line and branch coverage** (`npm run check`); tests tagged with rule sections.
 - The designer likes **concise answers with references**, and prefers searching to guessing.
+- **Saved games: no backwards compatibility while experimenting** (designer, v0.156). A rules change may break a game saved
+  before it; don't add version flags or legacy rules to keep old saves playable (the existing `SessionRules` / `LEGACY_RULES` can stay).
 
 ## Next steps
 0. **Play-test the hot-seat prototype** (P9): https://oopsboogaloo.github.io/mammothseabattles/play.html (published by

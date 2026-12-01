@@ -13,7 +13,7 @@ interface Face {
 
 const RADIUS = 0.56;
 let faces: Face[] | null = null;
-let template: THREE.Group | null = null;
+const templates = new Map<string, THREE.Group>();
 
 /** The 12 pentagonal faces of the dodecahedron: Three builds each from 3 triangles, so group triangles by normal. */
 function findFaces(geo: THREE.BufferGeometry): Face[] {
@@ -114,7 +114,7 @@ export function faceTexture(face: DamageFace): THREE.CanvasTexture {
   return tex;
 }
 
-function build(env: THREE.Texture | null): THREE.Group {
+function build(env: THREE.Texture | null, die: readonly DamageFace[]): THREE.Group {
   const geo = new THREE.DodecahedronGeometry(RADIUS);
   faces = allFaces();
   const body = new THREE.Mesh(
@@ -127,7 +127,7 @@ function build(env: THREE.Texture | null): THREE.Group {
   faces.forEach((f, i) => {
     const label = new THREE.Mesh(
       new THREE.PlaneGeometry(RADIUS * 0.96, RADIUS * 0.96),
-      new THREE.MeshBasicMaterial({ map: faceTexture(DEFAULT_CONFIG.damageDie[i] as DamageFace), transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ map: faceTexture(die[i] as DamageFace), transparent: true, depthWrite: false }),
     );
     label.position.copy(f.centre).multiplyScalar(1.01);
     label.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f.normal);
@@ -142,8 +142,11 @@ export function allFaces(): Face[] {
 }
 
 /** A new die, showing nothing in particular. */
-export function makeDie(env: THREE.Texture | null): THREE.Group {
-  if (!template) template = build(env);
+export function makeDie(env: THREE.Texture | null, die: readonly DamageFace[] = DEFAULT_CONFIG.damageDie): THREE.Group {
+  // One template per die layout: a game saved before v0.156 rolls the old die (rules §7.2).
+  const key = JSON.stringify(die);
+  let template = templates.get(key);
+  if (!template) templates.set(key, (template = build(env, die)));
   return template.clone(true);
 }
 

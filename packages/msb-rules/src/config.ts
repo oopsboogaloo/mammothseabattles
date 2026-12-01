@@ -63,13 +63,29 @@ export const DEFAULT_DAMAGE_DIE: readonly DamageFace[] = [
   { ship: 1, crew: 0 }, // 3
   { ship: 0, crew: 1 }, // 4
   { ship: 0, crew: 1 }, // 5
-  { ship: 1, crew: 1 }, // 6
-  { ship: 1, crew: 1 }, // 7
-  { ship: 2, crew: 0 }, // 8
-  { ship: 0, crew: 2 }, // 9
-  { ship: 1, crew: 2 }, // 10
-  { ship: 2, crew: 1 }, // 11
+  { ship: 1, crew: 0 }, // 6
+  { ship: 0, crew: 1 }, // 7
+  { ship: 1, crew: 1 }, // 8
+  { ship: 1, crew: 1 }, // 9
+  { ship: 2, crew: 0 }, // 10
+  { ship: 0, crew: 2 }, // 11
   { critical: true }, // 12
+];
+
+/** The damage die before v0.156 (harsher: 6–7 dealt 1 + 1, 8–9 dealt 2, 10–11 dealt 3), for games saved then. */
+export const DAMAGE_DIE_V1: readonly DamageFace[] = [
+  { ship: 0, crew: 0 },
+  { ship: 1, crew: 0 },
+  { ship: 1, crew: 0 },
+  { ship: 0, crew: 1 },
+  { ship: 0, crew: 1 },
+  { ship: 1, crew: 1 },
+  { ship: 1, crew: 1 },
+  { ship: 2, crew: 0 },
+  { ship: 0, crew: 2 },
+  { ship: 1, crew: 2 },
+  { ship: 2, crew: 1 },
+  { critical: true },
 ];
 
 export const DEFAULT_CONFIG: RulesConfig = {

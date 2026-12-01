@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.154**
+> Status: **Draft v0.156**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -708,15 +708,22 @@ Ideas to playtest:
 | 1 | 0 | 0 | Miss |
 | 2–3 | 1 | 0 | |
 | 4–5 | 0 | 1 | |
-| 6–7 | 1 | 1 | |
-| 8 | 2 | 0 | |
-| 9 | 0 | 2 | |
-| 10 | 1 | 2 | |
-| 11 | 2 | 1 | |
+| 6 | 1 | 0 | |
+| 7 | 0 | 1 | |
+| 8–9 | 1 | 1 | |
+| 10 | 2 | 0 | |
+| 11 | 0 | 2 | |
 | 12 | — | — | **Critical hit**: *for now* **roll this DD again, plus 1 extra DD** (a critical damage card deck may replace this later) |
 
-Odds per d12 roll: **1 in 12** misses; **1 in 12** is critical; **3 in 12** deal 3 total damage. Ship and Crew are symmetrical. Including the
-extra dice criticals add, each DD averages about **0.9 Ship + 0.9 Crew**.
+*Gentler die (designer, v0.156): each face moved down two steps: 6–7 were 1 + 1, 8–9 were 2 + 0 / 0 + 2, 10–11 were 1 + 2 / 2 + 1.
+Average per DD, criticals included, is now **0.7 Ship and 0.7 Crew** (was 0.9). Games saved before v0.156 keep the old die.*
+
+Criticals **chain**: a 12 on an extra die rolls again too. So one DD can, very rarely, sink a healthy ship: 7+ Ship damage from 1 DD is
+about **1 in 55,000** (2 DD: 1 in 4,600; 3 DD: 1 in 585). 4+ Ship damage: 1 DD 0.2%, 2 DD 2.6%, 3 DD 12.5%. ✅ *Designer (v0.155): kept,
+accepted as a rare event.*
+
+Odds per d12 roll: **1 in 12** misses; **1 in 12** is critical; **6 in 12** deal 1 damage and **4 in 12** deal 2. Ship and Crew are
+symmetrical. Including the extra dice criticals add, each DD averages about **0.7 Ship + 0.7 Crew**.
 A critical rolled while resolving a critical adds further dice (chains are possible but rare: 1 in 12 per die).
 For the physical game this could be a **custom d12 with icons**; online it's a lookup table.
 
@@ -1071,7 +1078,8 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 - ~~Q61 Rotors~~ → 4 hexes around the centre, all carried; single-arrow step; blocked = stay put (answered).
 - **Unconfirmed assumptions** still marked ❓ in the sections (confirm or correct):
   - Dashed eddy, gyre and maelstrom readings in §3.2 (to be replaced by the current diagram); eddies act in the single-arrow sub-step (§6.6 example 6).
-2. **Q56 Critical hits**: keep the placeholder (re-roll + 1 DD) or design a critical damage deck? *(Designer: not yet.)*
+2. **Q56 Critical hits**: keep the placeholder (re-roll + 1 DD) or design a critical damage deck? *(Designer, v0.155: keep the chaining
+   placeholder for now, rare big hits accepted (§7.2); may adjust the die faces later rather than add a deck.)*
 
 ### D. Add-ons
 3. **Q48 Crew deck**: Retired Captain's card icons and power; on a swap, where does the leaving card go; can a ship decline her? Surgeon: when
@@ -1082,6 +1090,8 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.156 — §7.2 gentler damage die (designer): 6–7 now 1 Ship or 1 Crew, 8–9 now 1 + 1, 10–11 now 2 Ship or 2 Crew; average 0.7 of each per DD (was 0.9). Saved games keep their die.
+- v0.155 — §7.2 chaining criticals kept: one DD can very rarely sink a healthy ship (7+ Ship damage about 1 in 11,800); designer accepts it as rare. Board 1 open questions Q72 (maelstrom) and Q73 (sand trails).
 - v0.154 — §6.1 new rowing orders (designer): **Row Ahead 2**, and **Row Ahead / Row Back to Port / Starboard** (1 hex diagonally,
   heading unchanged); Row Ahead 2 pushes at each hex, and after a cave follows the exit's heading (designer). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
   2 Anchor, 2 Row Ahead 2, 1 of each diagonal row (10 cards changed: 220, 260, 280, 340, 360b, 740, 760, 820, 860, 900). Designer

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { hexKey, type Direction, type Hex } from '@msb/hex';
-import type { SailLevel, TreasureKind } from '@msb/msb-rules';
+import { DEFAULT_CONFIG, type DamageFace, type SailLevel, type TreasureKind } from '@msb/msb-rules';
 import { setTreasureEnvironment, treasurePiece } from './treasure-models';
 import { makeDie, restingHeight, restingRotation } from './dice';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -66,6 +66,8 @@ export class Table {
   private arcs = new THREE.Group();
   private treasureGroup = new THREE.Group();
   private env: THREE.Texture | null = null;
+  /** The damage die's faces (rules §7.2) for the game on the table. */
+  dieFaces: readonly DamageFace[] = DEFAULT_CONFIG.damageDie;
   /** The ship model's size once scaled, for placing cargo in her hold. */
   private shipBox = new THREE.Box3();
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.05);
@@ -422,7 +424,7 @@ export class Table {
     const toCamera = this.camera.position.clone().sub(at).setY(0).normalize();
     const side = new THREE.Vector3(-toCamera.z, 0, toCamera.x);
     const dice = values.map((value, i) => {
-      const die = makeDie(this.env);
+      const die = makeDie(this.env, this.dieFaces);
       // Land in a row beside the ship, on the side nearest the viewer.
       const offset = ((values.length - 1) / 2 - i) * 1.25;
       const end = at.clone().add(toCamera.clone().multiplyScalar(1.25)).add(side.clone().multiplyScalar(offset)).setY(rest + 0.05);
