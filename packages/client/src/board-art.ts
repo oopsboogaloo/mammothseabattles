@@ -59,7 +59,7 @@ export function layoutMap(map: GameMap): MapInfo {
 
 function centre(info: MapInfo, h: Hex): [number, number] {
   const [col, row] = hexToOffset(h);
-  return [info.originX + 1.5 * info.size * col, info.originY + HH * (row + 0.5 * (col & 1))];
+  return [info.originX + 1.5 * info.size * col, info.originY + Math.sqrt(3) * info.size * (row + 0.5 * (col & 1))];
 }
 
 /** Screen angle of a hex direction (flat-topped: N is straight up). */
@@ -329,7 +329,15 @@ export function drawBoard(map: GameMap, ports: Readonly<Record<string, string>>)
     arrow(g, mx + (nx - mx) * 0.25, my + (ny - my) * 0.25, mx + (nx - mx) * 0.55, my + (ny - my) * 0.55, 7, '#ffe8a0');
   }
 
-  // Spawn points and ports.
+  drawMarkers(g, at, map, ports);
+  return { info, canvas };
+}
+
+/**
+ * Spawn points and home ports, which aren't printed (they're placed for each game): drawn over the board. `at` gives a hex's
+ * centre in a frame where the hex radius is S.
+ */
+function drawMarkers(g: CanvasRenderingContext2D, at: (key: string) => [number, number], map: GameMap, ports: Readonly<Record<string, string>>) {
   for (const [n, key] of Object.entries(map.spawnPoints ?? {})) {
     const [x, y] = at(key);
     g.fillStyle = 'rgba(255,248,220,.92)';
@@ -346,5 +354,28 @@ export function drawBoard(map: GameMap, ports: Readonly<Record<string, string>>)
     g.stroke();
     label(g, '⚓ PORT', x, y + S * 0.6, 26, '#fff');
   }
+}
+
+/** Maps with printed art (packages/client/public/art/maps): the picture and its hex grid, from tools/build-board-*.py. */
+export const PRINTED_MAPS: ReadonlySet<string> = new Set(['board-1']);
+
+/** A printed board: the designer's art, with the spawn points and home ports drawn over it. */
+export async function drawPrintedBoard(map: GameMap, ports: Readonly<Record<string, string>>, base = 'art/maps/'): Promise<BoardArt> {
+  const info: MapInfo = await (await fetch(`${base}${map.id}.json`)).json();
+  const img = new Image();
+  img.src = `${base}${map.id}.webp`;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = info.width;
+  canvas.height = info.height;
+  const g = canvas.getContext('2d')!;
+  g.drawImage(img, 0, 0);
+  // The markers are drawn for hexes of radius S: scale them to the printed hexes.
+  const k = info.size / S;
+  g.scale(k, k);
+  drawMarkers(g, (key) => {
+    const [x, y] = centre(info, parseHexKey(key));
+    return [x / k, y / k];
+  }, map, ports);
   return { info, canvas };
 }

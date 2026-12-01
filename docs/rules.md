@@ -1025,12 +1025,14 @@ _Things the designer has said they'll do or supply._
   *Designer's plan: little bobbles on the arrow, one per hex side turned.*
 - **Weather cards, Points-of-Sail aid**: make the weather cards bigger and print the Half / Full move on each edge, coloured by point of sail (§3.5, table there).
 - **Reprint 6 command cards** (v0.153): **240** and **320** Sail band *Anchor* → **Row Ahead 1**; **640** and **960** Steer band
-  *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**. Until then the digital version puts
-  a label over the changed band.
+  *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**.
 - **Reprint 10 more command cards** (v0.154), Sail band: **220** *Row Back 1* → **Row Back to Port**; **260** *Row Ahead 1* → **Row
   Ahead to Port**; **280** *Row Ahead 1* → **Row Ahead to Starboard**; **340** *Anchor* → **Row Back to Starboard**; **360b/380** *Row
-  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. New art needed
-  for the 5 new orders. (Initiative numbers no longer follow the Sail band on these cards.)
+  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. Art for Row
+  Ahead 2 and the 4 diagonal rows supplied (v0.154). (Initiative
+  numbers no longer follow the Sail band on these cards.)
+- The digital version now **draws the command cards from the designer's parts** (bands, pattern, one layer per order, octopus;
+  `packages/client/public/art/card-parts`) and the card list, so changes to the deck need no new card pictures there.
 - **Command deck list** (band combinations, unique initiative numbers) and **crew deck list** (≥ 50 cards).
 - **Fix the duplicate 360 card**: *Row Ahead 1 / Hard About / Repair* should be **380** (the other, *Row Back 1 / Hard About / Heal*, stays 360). Correct the card art and `data/cards/command-cards.csv`.
 
@@ -1042,6 +1044,11 @@ the change log. ❓ in a rule section marks my reading of an answer, to confirm.
 _None: all prototype questions are answered (apart from the designer's diagrams and card lists, see Designer to-do)._
 
 ### B. Needed for a full game
+- **Q72 Maelstrom** (board 1, the triple ring round the corner of three hexes, marked 3): what does it do? The digital board 1 treats it
+  as a 3-hex rotor (anticlockwise, single step) turning ships **180°** as marked. Alternatives: 120° like the small 3-hex ring, or triple
+  strength (3 steps). ❓
+- **Q73 Sand trails** (board 1): the dotted yellow sand along some hex edges (e.g. from the sandbank in the north-west, and below the death
+  reef at the top): scenery, or something that blocks movement like a wall reef? The digital board 1 treats them as scenery. ❓
 1. **Q43 Deathmatch / Capture the Flag**: scoring, end condition, flag rules. *(Designer: TBD.)*
 - ~~Q50 wreck placement; Q18 / Q3c board construction~~ → answered (§3.1.1, §8.2.4): 37-hex main boards, joined however players agree; the port
   hex is the port tile's only sea hex and shelters ships from the weather; the printed town is scenery; spawn points and wrecks placed by
