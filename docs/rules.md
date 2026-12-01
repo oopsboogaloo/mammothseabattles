@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.160**
+> Status: **Draft v0.161**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -357,10 +357,11 @@ Notes: the Gale card is spelled "GAIL" on the current artwork. **DD = Damage Die
 ## 4. Setup
 1. Build the map together (§3.1.1): main boards, then one **port tile** per player or team on the outer edge. Place spawn points and wreck tokens (scenario).
    **Port layouts** *(designer, v0.157)*, ports always **at least 3 hexes apart**: **opposite** (as far apart as possible), **near** (as close
-   together as allowed), or **random**. A port tile may be turned or flipped to fit the edge. With **two ships per team**, the team's
-   first ship starts in its port and the second in the hex in front of it ❓.
+   together as allowed), or **random**. A port tile may be turned or flipped to fit the edge. With **2–4 ships per team** *(designer: 2 in v0.157, up to 4 in
+   v0.161; at most 8 ships in all)*, the team's first ship starts in its port, the second in the hex in front of it, and any others in
+   the **nearest open sea** to the port (no land, current, whirlpool, wreck or spawn point; never another ship's hex or a port) ❓.
 2. Spawn the starting treasures (§8.2.1).
-3. Each player: ship board, **Captain + 3 random crew** *(was 2; designer, v0.152: one more card a turn to help navigation)*, ship **in her home port** (a team's second ship: in the hex in front of it, step 1) with **sail down (No Sail)**, **heading of her choice**.
+3. Each player: ship board, **Captain + 3 random crew** *(was 2; designer, v0.152: one more card a turn to help navigation)*, ship **in her home port** (a team's other ships: round it, step 1) with **sail down (No Sail)**, **heading of her choice**.
 4. Weather board filled; current card and the next one face up.
 5. Draw command cards (§5.1).
 
@@ -955,6 +956,7 @@ mode is a plug-in objective module on top of a shared rules core.
 
 ### 8.6 Teams
 Ships can be on **teams**: either **players on a team** (e.g. 4 players in 2 teams of 2) or **one player commanding two ships** (Fleets, §8.7).
+The prototype offers teams of **2, 3 or 4 ships** *(v0.161)*, at most 8 ships in all (so teams of 3 or 4 means two teams).
 The same rules apply either way. **Teammates**:
 - **share one home port** (refit, scoring, coming back after sinking);
 - **talk openly**: teammates may discuss plans and show each other their hands and programs;
@@ -1100,6 +1102,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.161 — Designer: §4 / §8.6 teams of **3 or 4 ships** in the prototype (at most 8 ships, so two teams); the third and fourth ships start in the nearest open sea to the port (❓ assumed).
 - v0.160 — Designer: §3.4 **any two Row cards stack**, rowed in turn, bottom card first (replaces v0.157's Row + Row = Row 2 / Row Back 2). The computer players now stack cards too.
 - v0.159 — Designer: §3.4 **Anchor + a move** stack in a Sail slot: she moves, then drops anchor for the rest of the Part (no currents, drift or pushing), and still steers.
 - v0.158 — Designer: §7.1 **no holding fire**: every enemy in your arcs is hit. Prototype: discard down to the hand limit only on Done (§5.1); a player whose ships are all refitting or sunk skips programming at once (§7.7).

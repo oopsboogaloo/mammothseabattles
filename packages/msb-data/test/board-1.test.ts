@@ -136,7 +136,9 @@ describe('prototype setups on board 1', () => {
     }
     expect(PROTOTYPE_MAPS['board-1']!.maxTeams).toBe(4);
     expect(() => prototypeSetup(Array(5).fill({ name: 'x' }), 1, 'board-1')).toThrow('1–4 players');
-    expect(() => prototypeSetup(Array(3).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('even number');
+    expect(() => prototypeSetup(Array(3).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('multiple of 2');
+    expect(() => prototypeSetup(Array(6).fill({ name: 'x' }), 1, 'board-1', { teamSize: 5 as 4 })).toThrow('1–4 ships per team');
+    expect(() => prototypeSetup(Array(4).fill({ name: 'x' }), 1, 'board-1', { teamSize: 4 })).toThrow('Teams of 4 need at least 2 teams');
     expect(() => prototypeSetup(Array(2).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('at least 2 teams');
     // The test map has a wreck for every ship too.
     expect(prototypeSetup(Array(8).fill({ name: 'x' }), 1, 'test-map', { teamSize: 2 }).map.startWrecks).toHaveLength(8);
@@ -157,8 +159,32 @@ describe('prototype setups on board 1', () => {
     expect(state.wrecks).toHaveLength(8);
   });
 
+  it('teams of three and four (v0.161): the others start in the nearest open sea to the port, never sharing a hex', () => {
+    for (const map of ['board-1', 'test-map'])
+      for (const size of [3, 4] as const)
+        for (const ports of ['opposite', 'near', 'random'] as const) {
+          const setup = prototypeSetup(Array.from({ length: 2 * size }, (_, i) => ({ name: `S${i}` })), 7, map, { teamSize: size, ports });
+          const starts = setup.seats.map((x) => hexKey(x.homePort));
+          expect(new Set(starts).size).toBe(starts.length);
+          const docks = setup.seats.filter((_, i) => i % size === 0).map((x) => x.homePort);
+          setup.seats.forEach((seat, i) => {
+            const k = hexKey(seat.homePort);
+            const dock = docks[Math.floor(i / size)]!;
+            expect(setup.map.hexes[k]).toMatchObject({ terrain: 'sea' });
+            if (i % size === 0) return;
+            expect(setup.map.startWrecks).not.toContain(k);
+            expect(Object.values(setup.map.spawnPoints ?? {})).not.toContain(k);
+            expect(setup.map.hexes[k]!.current).toBeUndefined();
+            expect(docks.map(hexKey)).not.toContain(k); // never in a port
+            expect(d(hexKey(dock), k)).toBeLessThanOrEqual(i % size === 1 ? 1 : 3);
+          });
+          expect(newGame(setup).wrecks).toHaveLength(2 * size);
+        }
+  });
+
   it('random games play cleanly: two players, and four teams of two', () => {
     for (const seed of [1, 2]) playRandom(prototypeSetup([{ name: 'A' }, { name: 'B' }], seed, 'board-1'), seed);
     playRandom(prototypeSetup(Array.from({ length: 8 }, (_, i) => ({ name: `S${i}` })), 3, 'board-1', { teamSize: 2, ports: 'random' }), 3, 6);
+    playRandom(prototypeSetup(Array.from({ length: 8 }, (_, i) => ({ name: `S${i}` })), 5, 'board-1', { teamSize: 4, ports: 'near' }), 5, 6);
   }, 120_000);
 });
