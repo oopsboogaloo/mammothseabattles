@@ -119,7 +119,6 @@ I recommend re-running. It keeps the rules readable and testable, which matters 
 | Decision | Who | Default | Rule |
 |---|---|---|---|
 | Starting heading | Each ship's player | Facing away from the map edge | §4 |
-| Hold fire on a target | Firing player, only when a rival is in arc | Fire at all | §7.1 |
 | Knock treasure loose instead of 1 DD, and where it lands | Attacker, only when the victim carries treasure | Take the DD | §8.2.3 |
 | Place Ship damage | Damaged player | Least useful slot (already-resolved Parts first, never completing a row if avoidable) | §7.3 |
 | Place Crew damage | Damaged player | Wound before kill; Captain last | §7.4 |
@@ -218,7 +217,7 @@ Events are the only thing the client animates and the only source of teaching ca
 |---|---|
 | Turn | `TurnStarted`, `ProgramsRevealed`, `PartStarted`, `PhaseStarted`, `UpkeepStarted`, `GameWon` |
 | Movement (as built in P3–P4) | `SailSet` (sail level and order), `ShipMoved` (from, to, cause: sail, row, push, current, drift), `ShipStopped` (by: cliff, beach, wall reef, ship, anchored, edge), `ShipRammed`, `ShipTurned` (cause: steer, cave, current), `Teleported`, `WentThroughCave`. To come: `ShipStranded`, `ShipFreed` |
-| Combat | `CannonFired` (targets, spared), `PortGunsFired`, `DamageRolled` (source, faces), `SlotBlocked`, `CrewWounded`, `CrewKilled`, `SlotRepaired`, `CrewHealed`, `ShipSank`, `ShipReturned` |
+| Combat | `CannonFired` (targets), `PortGunsFired`, `DamageRolled` (source, faces), `SlotBlocked`, `CrewWounded`, `CrewKilled`, `SlotRepaired`, `CrewHealed`, `ShipSank`, `ShipReturned` |
 | Objects | `TreasureSpawned`, `TreasurePickedUp`, `TreasureKnockedLoose`, `TreasureScored`, `WreckPlaced`, `WreckSearched`, `CrewGained`, `ShipRefitted` |
 | Cards and weather | `CardsDrawn` (count; ids only in the owner's view), `WeatherAdvanced`, `TideChanged` |
 | Decisions | `DecisionRequested`, `DecisionAnswered` |

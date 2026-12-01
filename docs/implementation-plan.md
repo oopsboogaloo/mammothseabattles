@@ -27,7 +27,7 @@ Each step is one pull request, fully tested (100% coverage, rules-section tags) 
 | **P2** ✅ | **Programming** | Deal from crew icons, place and take back cards, ready, reveal Part by Part (D6), discard down to 9, used cards to the deck bottom. A **random player** (legal random programs) for fuzz tests | §5.1 |
 | **P3** ✅ | **Movement** | `stepShip` (engineering design §6); Move with pushing and ramming; Steer; wind drift; terrain at each tide; board edge; whirlpools; caves; stranding | §3.2, §5.2, §6 |
 | **P4** ✅ | **Currents** | The three sub-steps; straight, curved, rotors (2-, 3- and 4-hex), eddies (60/120/180°), jumps to non-adjacent hexes; blocked = stay put | §6.6 |
-| **P5** ✅ | **Action and damage** | Cannon fire with "hold fire", repair, heal, port guns, sinking, and return at Upkeep (the player chooses the heading) | §7 |
+| **P5** ✅ | **Action and damage** | Cannon fire (no holding fire since v0.158), repair, heal, port guns, sinking, and return at Upkeep (the player chooses the heading) | §7 |
 | **P6** ✅ | **Upkeep and Treasure Hunt** | Refit (optional and partial, D5), wrecks, treasure spawn, pickup, knocking loose, scoring, the win; weather and tide advance; Gale damage; draw | §5.4, §8.2 |
 | **P7** ✅ | **Content data** (`msb-data`) | Command and weather cards generated from the CSVs in `data/cards/`; crew cards (Captain, Pirate) and treasure map cards 1–9; the test map as JSON with a validator | engineering §7 |
 | **P8** ✅ | **Hot-seat client** | Session and presenter (engineering §11) replace the mock-up's `game.ts`; start screen (2–4 players, names), **hand-over screen**, decisions shown to the right player, end screen | web-spec §4 |
@@ -55,7 +55,7 @@ swap), jumps to non-adjacent hexes that ignore the hexes between, and blocked cu
 Map data stores each current's destination and turn (engineering design §7.1).
 
 **Done in P5:** the Action phase in Action-slot initiative order: Fire Cannons (both broadsides, every enemy in the arcs takes 1 DD,
-no friendly fire, the firer may hold fire on each target, fog and whirlpools block), Repair (one marker of the player's choice) and Heal
+no friendly fire, every enemy in the arcs is hit (holding fire removed in v0.158), fog and whirlpools block), Repair (one marker of the player's choice) and Heal
 (one wounded crew member); then every home port's guns (1 DD to rivals within 2 hexes, fog hides). A card in a slot that takes Ship
 damage is lost. Sinking leaves a shipwreck; at Upkeep a sunk ship comes back at her port (or a free hex next to it, her player's choice),
 heading of her player's choice, repaired, with 3 Pirates and no Captain, and draws a new hand (Q71, answered in v0.142: if her port is occupied, the nearest free hex).

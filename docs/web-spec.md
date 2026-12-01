@@ -65,7 +65,7 @@ the clock, `Math.random`, or the network.** These are enforced by lint rules and
 - **State** is plain, JSON-serialisable data. Rules are **pure functions** `(state, input) → (newState, events)`.
 - **Phases** are a state machine defined by the rules plug-in. It supports **simultaneous** phases (everyone programs at once, as in BGA's
   `multipleactiveplayer` states), **sequential** phases and **automatic** phases (resolution).
-- **Decisions during resolution.** When a rule needs a player's choice in the middle of resolution (hold fire, knock treasure loose, where
+- **Decisions during resolution.** When a rule needs a player's choice in the middle of resolution (knock treasure loose, where
   damage goes), the engine **pauses** with a pending decision: who decides, the legal options, the **default** and a **timeout** (1 minute
   online). Humans, AI and timeouts all answer through the same mechanism.
 - **Player views.** `view(state, player)` removes hidden information: other hands, deck order, the next treasure map card (unless peeked).
@@ -172,7 +172,7 @@ side by side; to be tested in the mock-up. Each ship has her **own hand** (rules
    or points-of-sail rules. The game then **generates the map**.
 2. **Programming:** place cards; the ghost preview draws your ship's expected path for each Part; "Ready" when done.
 3. **Resolution:** an animated step-by-step replay of Parts I–III with captions ("Broad reach, Strong wind: Full Sail = 4 hexes"); pauses
-   for decisions (damage placement, hold fire, knock loose).
+   for decisions (damage placement, knock loose).
 4. **Upkeep:** a summary of refits, wreck finds, new treasure and new weather.
 5. **Tutorial:** layered scenarios (online-version.md): sailing → steering and currents → cannons and damage → points of sail → weather → tides.
 6. **End of game:** results, replay, and a link to the physical game.

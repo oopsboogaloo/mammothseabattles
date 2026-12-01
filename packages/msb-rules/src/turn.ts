@@ -20,7 +20,7 @@ import { returnSunkShips } from './sinking';
 import { digUpTreasure, isSolo, soloScore, spawnTreasure } from './treasure';
 import { refit, searchWrecks } from './upkeep';
 import { initiativeOrder } from './initiative';
-import { cardInSlot, cardsInSlot, currentWeatherOf, driftShip, inOwnPort, moveShip, steerShip, type MoveContext } from './movement';
+import { cardsInSlot, currentWeatherOf, driftShip, inOwnPort, moveShip, steerShip, type MoveContext } from './movement';
 import { isLand } from './map';
 import { advanceWeather, tide } from './weather';
 import { driftsInPart, type Part } from './sailing';
@@ -65,8 +65,10 @@ function afloat(ships: readonly Ship[]): Ship[] {
 function moveSteerDrift(state: GameState, part: Part, config: RulesConfig, ctx: ResolutionContext<GameEvent>): void {
   const m: MoveContext = { state, config, part, ctx };
   // Anchor holds for the whole Part (§6.1), so it is set before any ship moves, not at the anchored ship's own initiative.
+  // An Anchor stacked with a move only holds once she has moved (§3.4, v0.159): moveShip sets it then.
   for (const ship of Object.values(state.ships)) {
-    ship.anchored = ship.status === 'afloat' && cardInSlot(state, ship, `sail${part}`)?.sail === 'anchor';
+    const cards = cardsInSlot(state, ship, `sail${part}`);
+    ship.anchored = ship.status === 'afloat' && cards.length === 1 && cards[0]!.sail === 'anchor';
   }
   const order = sailOrder(state, part, config);
   // The game ends the moment a team scores its target (§8.2.5), so each step stops if there's a winner.

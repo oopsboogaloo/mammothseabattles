@@ -39,8 +39,9 @@ export function canStack(state: GameState, ship: Ship, slot: string, card: strin
   const sailOf = (id: string) => state.setup.commandCards.find((c) => c.id === id)?.sail;
   const sail = sailOf(under);
   const top = sailOf(card);
+  if (sail === undefined || top === undefined) return false;
   if ((sail === 'anchor') !== (top === 'anchor')) return true;
-  return sail !== undefined && sail in STACKED_SAIL && top === sail;
+  return sail in STACKED_SAIL && top === sail;
 }
 
 /** Ships a player programs: her own, afloat (sunk ships wait for Upkeep, §7.8). */
