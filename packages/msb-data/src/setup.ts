@@ -70,7 +70,6 @@ function startHexes(map: GameMap, port: Port, count: number, taken: Set<string>)
   const dock = parseHexKey(port.dock);
   const front = neighbor(dock, port.heading);
   const starts = [dock, front].slice(0, count);
-  taken.delete(port.dock);
   // Both prototype maps have wrecks and spawn points (prototypeSetup slices the wrecks too).
   const tokens = new Set([...(map.startWrecks as readonly string[]), ...Object.values(map.spawnPoints as Record<string, string>), ...starts.map(hexKey)]);
   const open = Object.entries(map.hexes)
@@ -78,7 +77,7 @@ function startHexes(map: GameMap, port: Port, count: number, taken: Set<string>)
     .map(([k]) => parseHexKey(k))
     .sort((a, b) => distance(a, dock) - distance(b, dock) || distance(a, front) - distance(b, front) || hexKey(a).localeCompare(hexKey(b)));
   starts.push(...open.slice(0, count - starts.length));
-  for (const h of starts) taken.add(hexKey(h));
+  for (const h of starts.slice(2)) taken.add(hexKey(h));
   return starts;
 }
 
@@ -99,8 +98,8 @@ export function prototypeSetup(players: readonly PrototypePlayer[], seed: number
     throw new Error(`${chosen.name} takes 1–${chosen.maxTeams} ${size === 1 ? 'players' : 'teams'} (at most ${MAX_SHIPS} ships)`);
   }
   const { map, ports } = chosen.build(teams, options.ports ?? 'opposite', seed);
-  // Every port's dock is kept for its own team's first ship.
-  const taken = new Set<string>(ports.map((p) => p.dock));
+  // Every team's port and the hex in front of it are kept for its own first two ships, before any team's others are placed.
+  const taken = new Set<string>(ports.flatMap((p) => [p.dock, hexKey(neighbor(parseHexKey(p.dock), p.heading))]));
   const starts = ports.map((port) => startHexes(map, port, size, taken));
   return {
     seed,

@@ -182,6 +182,15 @@ describe('prototype setups on board 1', () => {
         }
   });
 
+  it("one team's extra ships never take another team's port or front hex (seeds that once clashed)", () => {
+    for (const seed of [118, 211, 218]) {
+      const setup = prototypeSetup(Array(8).fill({ name: 'x' }), seed, 'board-1', { teamSize: 4, ports: 'random' });
+      const starts = setup.seats.map((x) => hexKey(x.homePort));
+      expect(new Set(starts).size).toBe(8);
+      expect(() => newGame(setup)).not.toThrow();
+    }
+  });
+
   it('random games play cleanly: two players, and four teams of two', () => {
     for (const seed of [1, 2]) playRandom(prototypeSetup([{ name: 'A' }, { name: 'B' }], seed, 'board-1'), seed);
     playRandom(prototypeSetup(Array.from({ length: 8 }, (_, i) => ({ name: `S${i}` })), 3, 'board-1', { teamSize: 2, ports: 'random' }), 3, 6);
