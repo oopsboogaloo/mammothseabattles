@@ -15,11 +15,31 @@ const SCALE = 0.5;
 const FACE = { x: 55, y: 49, w: 958, h: 1398, r: 44 };
 const SERIF = "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
 
-function load(src: string): Promise<HTMLImageElement> {
+/** A part ready to draw: shrunk to the size the cards are drawn at (to save memory), with its size in the frame. */
+interface Part {
+  readonly bitmap: ImageBitmap;
+  readonly w: number;
+  readonly h: number;
+}
+/** A part that hasn't loaded after this long is treated as missing, so a stalled download can't hold up the game. */
+const LOAD_TIMEOUT_MS = 10_000;
+
+function load(src: string): Promise<Part> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`card part ${src} did not load`));
+    const timer = setTimeout(() => reject(new Error(`card part ${src} timed out`)), LOAD_TIMEOUT_MS);
+    img.onload = () => {
+      clearTimeout(timer);
+      const w = img.naturalWidth, h = img.naturalHeight;
+      createImageBitmap(img, { resizeWidth: Math.max(1, Math.round(w * SCALE)), resizeHeight: Math.max(1, Math.round(h * SCALE)), resizeQuality: 'high' }).then(
+        (bitmap) => resolve({ bitmap, w, h }),
+        reject,
+      );
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error(`card part ${src} did not load`));
+    };
     img.src = src;
   });
 }
@@ -32,20 +52,21 @@ const BAND_FALLBACK = [
 ] as const;
 
 /** The parts needed for these cards, by name; a part that doesn't load is left out (see BAND_FALLBACK). */
-async function loadParts(cards: readonly CommandCard[], base: string): Promise<Map<string, HTMLImageElement>> {
+async function loadParts(cards: readonly CommandCard[], base: string): Promise<Map<string, Part>> {
   const names = new Set(['bands', 'pattern', 'octopus']);
   for (const c of cards) {
     names.add(c.sail);
     names.add(c.steer);
     names.add(c.action);
   }
-  const parts = new Map<string, HTMLImageElement>();
+  const parts = new Map<string, Part>();
   await Promise.all([...names].map((n) => load(`${base}${n}.png`).then((img) => parts.set(n, img), () => undefined)));
   return parts;
 }
 
-function drawCard(ctx: CanvasRenderingContext2D, card: CommandCard, parts: Map<string, HTMLImageElement>): void {
+function drawCard(ctx: CanvasRenderingContext2D, card: CommandCard, parts: Map<string, Part>): void {
   const part = (n: string) => parts.get(n);
+  const draw = (p: Part, x: number, y: number) => ctx.drawImage(p.bitmap, x, y, p.w, p.h);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
   ctx.save();
@@ -53,18 +74,18 @@ function drawCard(ctx: CanvasRenderingContext2D, card: CommandCard, parts: Map<s
   ctx.roundRect(FACE.x, FACE.y, FACE.w, FACE.h, FACE.r);
   ctx.clip();
   const bands = part('bands');
-  if (bands) ctx.drawImage(bands, 0, 0);
+  if (bands) draw(bands, 0, 0);
   else
     for (const b of BAND_FALLBACK) {
       ctx.fillStyle = b.colour;
       ctx.fillRect(FACE.x, b.top, FACE.w, b.bottom - b.top);
     }
   const pattern = part('pattern');
-  if (pattern) ctx.drawImage(pattern, 0, 0);
+  if (pattern) draw(pattern, 0, 0);
   const names = [SAIL_LABEL[card.sail], STEER_LABEL[card.steer], ACTION_LABEL[card.action]];
   [card.sail, card.steer, card.action].forEach((order, row) => {
     const img = part(order);
-    if (img) return ctx.drawImage(img, 0, 0);
+    if (img) return draw(img, 0, 0);
     ctx.fillStyle = '#111';
     ctx.textAlign = 'center';
     ctx.font = `bold 84px ${SERIF}`;
@@ -73,7 +94,7 @@ function drawCard(ctx: CanvasRenderingContext2D, card: CommandCard, parts: Map<s
   // Octopus icons (top left), one per icon on the card (a dark disc if the picture didn't load), and the card number (top right).
   const octopus = part('octopus');
   for (let i = 0; i < card.octopus; i++) {
-    if (octopus) ctx.drawImage(octopus, 84 + i * (octopus.width + 12), 78);
+    if (octopus) draw(octopus, 84 + i * (octopus.w + 12), 78);
     else {
       ctx.fillStyle = '#111';
       ctx.beginPath();
@@ -95,7 +116,7 @@ const BATCH = 8;
 
 const lookOf = (c: CommandCard) => `${c.sail}|${c.steer}|${c.action}|${c.initiative}|${c.octopus}`;
 
-function picture(card: CommandCard, parts: Map<string, HTMLImageElement>): Promise<string> {
+function picture(card: CommandCard, parts: Map<string, Part>): Promise<string> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * SCALE);
   canvas.height = Math.round(H * SCALE);
@@ -122,6 +143,8 @@ export async function buildCardArt(cards: readonly CommandCard[], base = 'art/ca
       for (const c of batch) drawn.set(lookOf(c), picture(c, parts));
       await Promise.all(batch.map((c) => drawn.get(lookOf(c))));
     }
+    // The parts are only needed while drawing: free their memory now.
+    for (const p of parts.values()) p.bitmap.close();
   }
   for (const c of cards) out.set(c.id, await (drawn.get(lookOf(c)) as Promise<string>));
   return out;

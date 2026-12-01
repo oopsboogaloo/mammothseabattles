@@ -160,11 +160,17 @@ function startScreen() {
   if (resume && saved) resume.onclick = () => void begin(saved);
 }
 
+/** Counts calls to begin(): a game started while an earlier one was still drawing its cards wins; the earlier one stops. */
+let beginning = 0;
+
 async function begin(s: Session) {
+  const mine = ++beginning;
+  // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
+  const art = await buildCardArt(s.setup.commandCards);
+  if (mine !== beginning) return;
+  drawnArt = art;
   session = s;
   cards = new Map(s.setup.commandCards.map((c) => [c.id, c]));
-  // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
-  drawnArt = await buildCardArt(s.setup.commandCards);
   new Image().src = 'art/cards/back.webp';
   colours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, PLAYER_COLOURS[i]!]));
   const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), colours[seat.player]!]));
