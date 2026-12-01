@@ -1028,8 +1028,8 @@ _Things the designer has said they'll do or supply._
   *Hard About* → **Ease Port**; **680** and **940** Steer band *Hard About* → **Ease Starboard**.
 - **Reprint 10 more command cards** (v0.154), Sail band: **220** *Row Back 1* → **Row Back to Port**; **260** *Row Ahead 1* → **Row
   Ahead to Port**; **280** *Row Ahead 1* → **Row Ahead to Starboard**; **340** *Anchor* → **Row Back to Starboard**; **360b/380** *Row
-  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. Row Ahead 2 art
-  supplied; the 4 diagonal rows still need art (the digital version turns the Row Ahead / Row Back boat 60° for now). (Initiative
+  Ahead 1* → **Row Ahead 2**; **860** *Full Sail* → **Row Ahead 2**; **740, 760, 820, 900** *Full Sail* → **Half Sail**. Art for Row
+  Ahead 2 and the 4 diagonal rows supplied (v0.154). (Initiative
   numbers no longer follow the Sail band on these cards.)
 - The digital version now **draws the command cards from the designer's parts** (bands, pattern, one layer per order, octopus;
   `packages/client/public/art/card-parts`) and the card list, so changes to the deck need no new card pictures there.
