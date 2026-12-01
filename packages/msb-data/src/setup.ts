@@ -68,6 +68,7 @@ export function prototypeSetup(players: readonly PrototypePlayer[], seed: number
   const size = options.teamSize ?? 1;
   const teams = players.length / size;
   if (!Number.isInteger(teams)) throw new Error(`Teams of ${size} need an even number of ships`);
+  if (size > 1 && teams < 2) throw new Error('Teams of two need at least 2 teams');
   if (players.length < 1 || players.length > MAX_SHIPS || teams > chosen.maxTeams) {
     throw new Error(`${chosen.name} takes 1–${chosen.maxTeams} ${size === 1 ? 'players' : 'teams'} (at most ${MAX_SHIPS} ships)`);
   }

@@ -85,5 +85,6 @@ export const TEST_MAP: GameMap = {
     '8': k(-1, 1), // on land
     '9': k(3, -2), // on a sandbank: land except at High tide
   },
-  startWrecks: [k(-2, -3), k(3, 0), k(-4, 4), k(1, 4)],
+  // One per ship (rules §7.9), up to 8.
+  startWrecks: [k(-2, -3), k(3, 0), k(-4, 4), k(1, 4), k(-4, 1), k(4, -4), k(-1, 3), k(2, -1)],
 };

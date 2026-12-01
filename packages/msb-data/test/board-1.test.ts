@@ -72,8 +72,15 @@ describe('port tiles round board 1 (rules §3.1.1; layouts, designer v0.157)', (
   it('a tile fits off the board, touching it with its dock and beach, its dock opening onto open sea', () => {
     const tiles = portTiles(BOARD_1);
     expect(tiles.length).toBeGreaterThan(20);
+    // With no wrecks or spawn points to keep clear, at least as many tiles fit.
+    expect(portTiles({ id: BOARD_1.id, hexes: BOARD_1.hexes }).length).toBeGreaterThanOrEqual(tiles.length);
+    const touches = (k: string) => [0, 1, 2, 3, 4, 5].some((dir) => hexes[hexKey(neighbor(parseHexKey(k), dir as 0))] !== undefined);
     for (const t of tiles) {
       for (const h of [t.dock, t.beach, ...t.town]) expect(hexes[h]).toBeUndefined();
+      expect(touches(t.dock) && touches(t.beach)).toBe(true);
+      expect(t.town.some(touches)).toBe(false);
+      expect(BOARD_1.startWrecks).not.toContain(t.front);
+      expect(Object.values(BOARD_1.spawnPoints ?? {})).not.toContain(t.front);
       expect(hexes[t.front]).toMatchObject({ terrain: 'sea' });
       expect(d(t.dock, t.front)).toBe(1);
     }
@@ -130,6 +137,9 @@ describe('prototype setups on board 1', () => {
     expect(PROTOTYPE_MAPS['board-1']!.maxTeams).toBe(4);
     expect(() => prototypeSetup(Array(5).fill({ name: 'x' }), 1, 'board-1')).toThrow('1–4 players');
     expect(() => prototypeSetup(Array(3).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('even number');
+    expect(() => prototypeSetup(Array(2).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('at least 2 teams');
+    // The test map has a wreck for every ship too.
+    expect(prototypeSetup(Array(8).fill({ name: 'x' }), 1, 'test-map', { teamSize: 2 }).map.startWrecks).toHaveLength(8);
     expect(() => prototypeSetup(Array(10).fill({ name: 'x' }), 1, 'board-1', { teamSize: 2 })).toThrow('at most 8 ships');
     expect(() => prototypeSetup([{ name: 'x' }], 1, 'nowhere')).toThrow('Unknown map');
   });
@@ -141,7 +151,7 @@ describe('prototype setups on board 1', () => {
     for (const t of Object.values(state.teams)) {
       const [a, b] = t.players.map((p) => state.ships[`${p}-ship`]!);
       expect(a!.pos).toEqual(t.homePort);
-      expect(distance(b!.pos, t.homePort)).toBe(1);
+      expect(b!.pos).toEqual(neighbor(t.homePort, a!.heading));
       expect(setup.map.hexes[hexKey(b!.pos)]).toMatchObject({ terrain: 'sea' });
     }
     expect(state.wrecks).toHaveLength(8);

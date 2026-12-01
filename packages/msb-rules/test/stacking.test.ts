@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PendingDecision, ResolutionContext } from '@msb/engine';
-import { Direction, distance, hex, hexKey } from '@msb/hex';
+import { Direction, distance, hex, hexKey, neighbor } from '@msb/hex';
 import {
   DEFAULT_CONFIG,
   HIDDEN,
@@ -158,14 +158,15 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     a.program = { sail1: ra(0) };
     expect(canStack(s, a, 'sail1', ra(1), DEFAULT_CONFIG)).toBe(true);
     expect(canStack(s, a, 'sail1', rb(0), DEFAULT_CONFIG)).toBe(false);
+    // From O facing north: Row Back 2 ends two hexes south, Row Ahead 2 two hexes north; she keeps her heading.
     a.program = { sail1: rb(0), 'sail1+': rb(1) };
     const events = run(s, (m) => moveShip(m, a));
     expect(events[0]).toMatchObject({ type: 'SailSet', order: 'rowBack2' });
-    expect(distance(O, a.pos)).toBe(2);
+    expect(a.pos).toEqual(neighbor(neighbor(O, 3), 3));
     expect(a.heading).toBe(N);
-    a.program = { sail1: ra(0), 'sail1+': ra(1) };
+    Object.assign(a, { pos: O, heading: N, program: { sail1: ra(0), 'sail1+': ra(1) } });
     run(s, (m) => moveShip(m, a));
-    expect(a.pos).toEqual(O);
+    expect(a.pos).toEqual(neighbor(neighbor(O, N), N));
   });
 
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {

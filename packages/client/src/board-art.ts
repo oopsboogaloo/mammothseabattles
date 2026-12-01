@@ -359,23 +359,27 @@ function drawMarkers(g: CanvasRenderingContext2D, at: (key: string) => [number, 
 /** Maps with printed art (packages/client/public/art/maps): the picture and its hex grid, from tools/build-board-*.py. */
 export const PRINTED_MAPS: ReadonlySet<string> = new Set(['board-1']);
 
-const loadImage = async (src: string) => {
+/** Board art that hasn't arrived after this long counts as failed, so the game falls back to drawing the board (begin()). */
+const ART_TIMEOUT_MS = 15_000;
+const inTime = <T,>(p: Promise<T>, what: string): Promise<T> =>
+  Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ART_TIMEOUT_MS))]);
+const loadImage = (src: string) => {
   const img = new Image();
   img.src = src;
-  await img.decode();
-  return img;
+  return inTime(img.decode().then(() => img), src);
 };
+const loadJson = <T,>(src: string) => inTime(fetch(src).then((r) => r.json() as Promise<T>), src);
 
 /**
  * A printed board: the designer's art, with this game's port tiles laid round it (the port card turned and mirrored as the setup
  * placed it) and the spawn points and home ports drawn over it.
  */
 export async function drawPrintedBoard(map: GameMap, ports: Readonly<Record<string, string>>, base = 'art/maps/'): Promise<BoardArt> {
-  const grid: MapInfo = await (await fetch(`${base}${map.id}.json`)).json();
+  const grid = await loadJson<MapInfo>(`${base}${map.id}.json`);
   const [img, card, cardInfo] = await Promise.all([
     loadImage(`${base}${map.id}.webp`),
     map.portTiles?.length ? loadImage(`${base}port-card.webp`) : undefined,
-    map.portTiles?.length ? (await fetch(`${base}port-card.json`)).json() as Promise<{ dockX: number; dockY: number }> : undefined,
+    map.portTiles?.length ? loadJson<{ dockX: number; dockY: number }>(`${base}port-card.json`) : undefined,
   ]);
   // Every hex (the board's and the port tiles'), in the board art's pixels; the canvas grows to hold them all.
   const offsets = Object.keys(map.hexes).map((k) => hexToOffset(parseHexKey(k)));

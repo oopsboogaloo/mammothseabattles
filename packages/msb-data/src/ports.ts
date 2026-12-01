@@ -43,9 +43,11 @@ const turnDir = (d: number, turn: number, mirrored: boolean): Direction => ((((m
 /** Every way a port tile fits round the board. */
 export function portTiles(board: GameMap): PortTile[] {
   const on = (h: Hex) => board.hexes[hexKey(h)] !== undefined;
+  // Open sea: no current or whirlpool, and no wreck or spawn point (a second ship starts in front of the dock).
+  const tokens = new Set([...(board.startWrecks ?? []), ...Object.values(board.spawnPoints ?? {})]);
   const openSea = (h: Hex) => {
     const x: MapHex | undefined = board.hexes[hexKey(h)];
-    return x !== undefined && x.terrain === 'sea' && !x.current && x.whirlpool === undefined;
+    return x !== undefined && x.terrain === 'sea' && !x.current && x.whirlpool === undefined && !tokens.has(hexKey(h));
   };
   const touches = (h: Hex) => ([0, 1, 2, 3, 4, 5] as Direction[]).some((d) => on(neighbor(h, d)));
   // Off-board hexes next to the board: where a dock can go.

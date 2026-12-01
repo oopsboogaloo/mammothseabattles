@@ -352,7 +352,7 @@ Notes: the Gale card is spelled "GAIL" on the current artwork. **DD = Damage Die
    together as allowed), or **random**. A port tile may be turned or flipped to fit the edge. With **two ships per team**, the team's
    first ship starts in its port and the second in the hex in front of it ❓.
 2. Spawn the starting treasures (§8.2.1).
-3. Each player: ship board, **Captain + 3 random crew** *(was 2; designer, v0.152: one more card a turn to help navigation)*, ship **in her home port** with **sail down (No Sail)**, **heading of her choice**.
+3. Each player: ship board, **Captain + 3 random crew** *(was 2; designer, v0.152: one more card a turn to help navigation)*, ship **in her home port** (a team's second ship: in the hex in front of it, step 1) with **sail down (No Sail)**, **heading of her choice**.
 4. Weather board filled; current card and the next one face up.
 5. Draw command cards (§5.1).
 
