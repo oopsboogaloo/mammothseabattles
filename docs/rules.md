@@ -1044,6 +1044,11 @@ the change log. ❓ in a rule section marks my reading of an answer, to confirm.
 _None: all prototype questions are answered (apart from the designer's diagrams and card lists, see Designer to-do)._
 
 ### B. Needed for a full game
+- **Q72 Maelstrom** (board 1, the triple ring round the corner of three hexes, marked 3): what does it do? The digital board 1 treats it
+  as a 3-hex rotor (anticlockwise, single step) turning ships **180°** as marked. Alternatives: 120° like the small 3-hex ring, or triple
+  strength (3 steps). ❓
+- **Q73 Sand trails** (board 1): the dotted yellow sand along some hex edges (e.g. from the sandbank in the north-west, and below the death
+  reef at the top): scenery, or something that blocks movement like a wall reef? The digital board 1 treats them as scenery. ❓
 1. **Q43 Deathmatch / Capture the Flag**: scoring, end condition, flag rules. *(Designer: TBD.)*
 - ~~Q50 wreck placement; Q18 / Q3c board construction~~ → answered (§3.1.1, §8.2.4): 37-hex main boards, joined however players agree; the port
   hex is the port tile's only sea hex and shelters ships from the weather; the printed town is scenery; spawn points and wrecks placed by

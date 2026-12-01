@@ -32,13 +32,13 @@ import {
   type Slot,
   type SlotRow,
 } from '@msb/msb-rules';
-import { prototypeSetup } from '@msb/msb-data';
+import { PROTOTYPE_MAPS, prototypeSetup } from '@msb/msb-data';
 import type { AiLevel, Personality } from '@msb/msb-ai';
 import { askAi } from './ai';
 import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt as printedCardArt, weatherArt } from './data/content';
 import { buildCardArt } from './card-art';
 import { PLAYER_COLOURS } from './game';
-import { drawBoard } from './board-art';
+import { PRINTED_MAPS, drawBoard, drawPrintedBoard } from './board-art';
 import { Session } from './session';
 import { POINT_COLOUR, POINT_NAME, sailRose } from './sail-rose';
 import { TREASURE_NAME } from './treasure-models';
@@ -114,13 +114,21 @@ function screen(html: string): HTMLElement {
 }
 const hideScreen = () => ($('#screen').hidden = true);
 
+/** The map chosen last time on this device. */
+const MAP_KEY = 'msb-map';
+const chosenMap = () => {
+  const id = localStorage.getItem(MAP_KEY);
+  return id && PROTOTYPE_MAPS[id] ? id : 'test-map';
+};
+
 function startScreen() {
   viewer = null;
   const saved = Session.load();
   const box = screen(`<h1>Mammoth Sea Battles</h1>
-    <p>Hot-seat prototype: 2–4 players share this device, one ship each, on the test map. <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
+    <p>Hot-seat prototype: 2–4 players share this device, one ship each. <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
     <div id="names"></div>
     <div class="row"><button class="btn" id="add">+ Add player</button><button class="btn" id="del">− Remove player</button></div>
+    <label class="row">Map <select class="btn" id="map">${Object.entries(PROTOTYPE_MAPS).map(([id, m]) => `<option value="${id}" ${id === chosenMap() ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <label class="row"><input type="checkbox" id="safe"> Safe edge (optional rule: the map edge stops ships instead of sinking them)</label>
     <div class="row"><button class="btn primary big" id="go">Start new game</button>${saved ? '<button class="btn big" id="resume">Resume saved game</button>' : ''}</div>`);
   let n = 2;
@@ -148,13 +156,20 @@ function startScreen() {
   box.querySelector<HTMLElement>('#go')!.onclick = () => {
     const players = [...names.querySelectorAll('input')].map((i, k) => ({ name: i.value.trim() || `Player ${k + 1}` }));
     const safe = box.querySelector<HTMLInputElement>('#safe')!.checked;
+    const mapId = box.querySelector<HTMLSelectElement>('#map')!.value;
+    const room = PROTOTYPE_MAPS[mapId]!.ports.length;
+    if (players.length > room) {
+      toast(`${PROTOTYPE_MAPS[mapId]!.name} has ports for ${room} players`);
+      return;
+    }
+    localStorage.setItem(MAP_KEY, mapId);
     Session.clear();
     const who = [...names.querySelectorAll<HTMLSelectElement>('select.who')].map((sel) => sel.value);
     const style = [...names.querySelectorAll<HTMLSelectElement>('select.style')].map((sel) => sel.value as Personality);
     const ai = who.flatMap((w, k) => (w === 'human' ? [] : [`P${k + 1}`]));
     const levels = Object.fromEntries(who.flatMap((w, k) => (w === 'human' ? [] : [[`P${k + 1}`, w as AiLevel]])));
     const styles = Object.fromEntries(who.flatMap((w, k) => (w === 'human' ? [] : [[`P${k + 1}`, style[k] as Personality]])));
-    void begin(new Session(prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0), safe, [], ai, levels, styles));
+    void begin(new Session(prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0, mapId), safe, [], ai, levels, styles));
   };
   const resume = box.querySelector<HTMLElement>('#resume');
   if (resume && saved) resume.onclick = () => void begin(saved);
@@ -166,16 +181,20 @@ let beginning = 0;
 async function begin(s: Session) {
   const mine = ++beginning;
   // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
-  const pictures = await buildCardArt(s.setup.commandCards);
+  const seatColours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, PLAYER_COLOURS[i]!]));
+  const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), seatColours[seat.player]!]));
+  // The board: the printed art if the map has it (spawn points and ports drawn over it), or else drawn from the map data.
+  const [pictures, board] = await Promise.all([
+    buildCardArt(s.setup.commandCards),
+    PRINTED_MAPS.has(s.setup.map.id) ? drawPrintedBoard(s.setup.map, ports).catch(() => drawBoard(s.setup.map, ports)) : drawBoard(s.setup.map, ports),
+  ]);
   if (mine !== beginning) return;
   drawnArt = pictures;
   session = s;
   cards = new Map(s.setup.commandCards.map((c) => [c.id, c]));
   new Image().src = 'art/cards/back.webp';
-  colours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, PLAYER_COLOURS[i]!]));
-  const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), colours[seat.player]!]));
-  const art = drawBoard(s.setup.map, ports);
-  table.loadBoard(art.info, art.canvas);
+  colours = seatColours;
+  table.loadBoard(board.info, board.canvas);
   if (!shipLoaded) {
     await table.loadShip(/iPad|Android/.test(navigator.userAgent));
     shipLoaded = true;
