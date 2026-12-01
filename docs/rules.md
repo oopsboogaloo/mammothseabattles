@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.154**
+> Status: **Draft v0.155**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -715,6 +715,9 @@ Ideas to playtest:
 | 11 | 2 | 1 | |
 | 12 | — | — | **Critical hit**: *for now* **roll this DD again, plus 1 extra DD** (a critical damage card deck may replace this later) |
 
+Criticals **chain**: a 12 on an extra die rolls again too. So one DD can, very rarely, sink a healthy ship: 7+ Ship damage from 1 DD is
+about **1 in 11,800** (2 DD: 1 in 980; 3 DD: 1 in 127). ✅ *Designer (v0.155): kept, accepted as a rare event.*
+
 Odds per d12 roll: **1 in 12** misses; **1 in 12** is critical; **3 in 12** deal 3 total damage. Ship and Crew are symmetrical. Including the
 extra dice criticals add, each DD averages about **0.9 Ship + 0.9 Crew**.
 A critical rolled while resolving a critical adds further dice (chains are possible but rare: 1 in 12 per die).
@@ -1082,6 +1085,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.155 — §7.2 chaining criticals kept: one DD can very rarely sink a healthy ship (7+ Ship damage about 1 in 11,800); designer accepts it as rare. Board 1 open questions Q72 (maelstrom) and Q73 (sand trails).
 - v0.154 — §6.1 new rowing orders (designer): **Row Ahead 2**, and **Row Ahead / Row Back to Port / Starboard** (1 hex diagonally,
   heading unchanged); Row Ahead 2 pushes at each hex, and after a cave follows the exit's heading (designer). §3.3 Sail band now 19 Half, 10 Full, 4 Row Ahead 1, 4 Row Back 1,
   2 Anchor, 2 Row Ahead 2, 1 of each diagonal row (10 cards changed: 220, 260, 280, 340, 360b, 740, 760, 820, 860, 900). Designer
