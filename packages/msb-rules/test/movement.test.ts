@@ -180,6 +180,19 @@ describe('rowing and Anchor (rules §6.1)', () => {
     expect(pos(s, 'A-ship')).toEqual(neighbor(O, NE));
   });
 
+  it('a sand bar blocks its edge like beach land, except at High tide (v0.157)', () => {
+    for (const [space, blocked] of [[0, false], [1, true], [3, true]] as const) {
+      const s = game3(map(), CALM_WEATHER, false);
+      (s.setup as unknown as { map: GameMap }).map = { ...s.setup.map, sandBars: [{ hex: hexKey(O), side: N }] };
+      setWeather(s, 'deadCalm', N, space);
+      place(s, 'A-ship', O, N);
+      s.ships['A-ship']!.program = { sail1: card('rowAhead') };
+      const events = run(s, (m) => moveShip(m, s.ships['A-ship']!));
+      expect(pos(s, 'A-ship')).toEqual(blocked ? O : neighbor(O, N));
+      if (blocked) expect(events).toContainEqual(expect.objectContaining({ type: 'ShipStopped', by: 'sandBar' }));
+    }
+  });
+
   it('an anchored ship doesn’t drift, can’t be pushed, stops the rammer and takes the ram damage; she still turns', () => {
     const s = game3(map());
     setWeather(s, 'gale', N);

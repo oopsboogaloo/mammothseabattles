@@ -359,17 +359,55 @@ function drawMarkers(g: CanvasRenderingContext2D, at: (key: string) => [number, 
 /** Maps with printed art (packages/client/public/art/maps): the picture and its hex grid, from tools/build-board-*.py. */
 export const PRINTED_MAPS: ReadonlySet<string> = new Set(['board-1']);
 
-/** A printed board: the designer's art, with the spawn points and home ports drawn over it. */
-export async function drawPrintedBoard(map: GameMap, ports: Readonly<Record<string, string>>, base = 'art/maps/'): Promise<BoardArt> {
-  const info: MapInfo = await (await fetch(`${base}${map.id}.json`)).json();
+const loadImage = async (src: string) => {
   const img = new Image();
-  img.src = `${base}${map.id}.webp`;
+  img.src = src;
   await img.decode();
+  return img;
+};
+
+/**
+ * A printed board: the designer's art, with this game's port tiles laid round it (the port card turned and mirrored as the setup
+ * placed it) and the spawn points and home ports drawn over it.
+ */
+export async function drawPrintedBoard(map: GameMap, ports: Readonly<Record<string, string>>, base = 'art/maps/'): Promise<BoardArt> {
+  const grid: MapInfo = await (await fetch(`${base}${map.id}.json`)).json();
+  const [img, card, cardInfo] = await Promise.all([
+    loadImage(`${base}${map.id}.webp`),
+    map.portTiles?.length ? loadImage(`${base}port-card.webp`) : undefined,
+    map.portTiles?.length ? (await fetch(`${base}port-card.json`)).json() as Promise<{ dockX: number; dockY: number }> : undefined,
+  ]);
+  // Every hex (the board's and the port tiles'), in the board art's pixels; the canvas grows to hold them all.
+  const offsets = Object.keys(map.hexes).map((k) => hexToOffset(parseHexKey(k)));
+  const H = Math.sqrt(3) * grid.size;
+  const at0 = ([c, r]: [number, number]) => [grid.originX + 1.5 * grid.size * c, grid.originY + H * (r + 0.5 * (c & 1))] as const;
+  const xs = offsets.map((o) => at0(o)[0]), ys = offsets.map((o) => at0(o)[1]);
+  const pad = 30;
+  const left = Math.max(0, Math.ceil(grid.size + pad - Math.min(...xs)));
+  const top = Math.max(0, Math.ceil(H / 2 + pad - Math.min(...ys)));
+  const info: MapInfo = {
+    width: Math.ceil(Math.max(img.width, Math.max(...xs) + grid.size + pad) + left),
+    height: Math.ceil(Math.max(img.height, Math.max(...ys) + H / 2 + pad) + top),
+    size: grid.size,
+    originX: grid.originX + left,
+    originY: grid.originY + top,
+    hexes: offsets,
+  };
   const canvas = document.createElement('canvas');
   canvas.width = info.width;
   canvas.height = info.height;
   const g = canvas.getContext('2d')!;
-  g.drawImage(img, 0, 0);
+  g.drawImage(img, left, top);
+  for (const tile of map.portTiles ?? []) {
+    if (!card || !cardInfo) break;
+    const [x, y] = centre(info, parseHexKey(tile.dock));
+    g.save();
+    g.translate(x, y);
+    g.rotate((tile.turn * Math.PI) / 3);
+    if (tile.mirrored) g.scale(-1, 1);
+    g.drawImage(card, -cardInfo.dockX, -cardInfo.dockY);
+    g.restore();
+  }
   // The markers are drawn for hexes of radius S: scale them to the printed hexes.
   const k = info.size / S;
   g.scale(k, k);

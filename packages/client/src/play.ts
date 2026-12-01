@@ -14,6 +14,7 @@ import {
   isLand,
   parseHexKey,
   SLOT_KEYS,
+  STACKED_SAIL,
   stackKey,
   pointOfSail,
   sailMove,
@@ -32,12 +33,19 @@ import {
   type Slot,
   type SlotRow,
 } from '@msb/msb-rules';
-import { PROTOTYPE_MAPS, prototypeSetup } from '@msb/msb-data';
+import { MAX_SHIPS, PROTOTYPE_MAPS, prototypeSetup, type PortLayout } from '@msb/msb-data';
 import type { AiLevel, Personality } from '@msb/msb-ai';
 import { askAi } from './ai';
 import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt as printedCardArt, weatherArt } from './data/content';
 import { buildCardArt } from './card-art';
 import { PLAYER_COLOURS } from './game';
+
+/** Ship colours with two ships per team (designer, v0.157), in pairs: blue + green, red + yellow, purple + orange, white + black. */
+const FLEET_COLOURS = ['#1f5fbf', '#2e8b57', '#c8102e', '#e0a100', '#7b3fa0', '#e06a1b', '#f2f2f2', '#222222'];
+const FLEET_NAMES = ['Blue', 'Green', 'Red', 'Yellow', 'Purple', 'Orange', 'White', 'Black'];
+/** A game's ship colours, by seat: teams of two use the paired fleet colours. */
+const seatColour = (seats: readonly { team: string }[], i: number) =>
+  (seats.some((x, j) => j !== i && x.team === seats[i]!.team) ? FLEET_COLOURS : PLAYER_COLOURS)[i]!;
 import { PRINTED_MAPS, drawBoard, drawPrintedBoard } from './board-art';
 import { Session } from './session';
 import { POINT_COLOUR, POINT_NAME, sailRose } from './sail-rose';
@@ -114,6 +122,14 @@ function screen(html: string): HTMLElement {
 }
 const hideScreen = () => ($('#screen').hidden = true);
 
+/** The port layout and team choice last used on this device. */
+const PORTS_KEY = 'msb-ports';
+const FLEET_KEY = 'msb-fleet';
+const PORT_LAYOUTS: readonly [PortLayout, string][] = [
+  ['opposite', 'Opposite: as far apart as possible'],
+  ['near', 'Near: close together (at least 3 hexes apart)'],
+  ['random', 'Random (at least 3 hexes apart)'],
+];
 /** The map chosen last time on this device, or else Board 1. */
 const MAP_KEY = 'msb-map';
 const chosenMap = () => {
@@ -125,51 +141,73 @@ function startScreen() {
   viewer = null;
   const saved = Session.load();
   const box = screen(`<h1>Mammoth Sea Battles</h1>
-    <p>Hot-seat prototype: 2–4 players share this device, one ship each. <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
+    <p>Hot-seat prototype: 2–4 players share this device, one ship each, or 2–4 teams of two ships. <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
+    <label class="row"><input type="checkbox" id="fleet" ${localStorage.getItem(FLEET_KEY) === '1' ? 'checked' : ''}> Two ships per team (each team shares a port; one player can sail both)</label>
     <div id="names"></div>
-    <div class="row"><button class="btn" id="add">+ Add player</button><button class="btn" id="del">− Remove player</button></div>
+    <div class="row"><button class="btn" id="add">+ Add</button><button class="btn" id="del">− Remove</button></div>
     <label class="row">Map <select class="btn" id="map">${Object.entries(PROTOTYPE_MAPS).map(([id, m]) => `<option value="${id}" ${id === chosenMap() ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+    <label class="row" id="ports-row">Ports <select class="btn" id="ports">${PORT_LAYOUTS.map(([v, label]) => `<option value="${v}" ${v === (localStorage.getItem(PORTS_KEY) ?? 'opposite') ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     <label class="row"><input type="checkbox" id="safe"> Safe edge (optional rule: the map edge stops ships instead of sinking them)</label>
     <div class="row"><button class="btn primary big" id="go">Start new game</button>${saved ? '<button class="btn big" id="resume">Resume saved game</button>' : ''}</div>`);
-  let n = 2;
+  const fleetBox = box.querySelector<HTMLInputElement>('#fleet')!;
+  const mapSel = box.querySelector<HTMLSelectElement>('#map')!;
+  const fleet = () => fleetBox.checked;
+  // Ships on the list: with teams, two per team.
+  let n = fleet() ? 4 : 2;
   const names = box.querySelector<HTMLElement>('#names')!;
   const draw = () => {
     const old = [...names.querySelectorAll('input')].map((i) => i.value);
     const oldWho = [...names.querySelectorAll<HTMLSelectElement>('select.who')].map((s) => s.value);
     const oldStyle = [...names.querySelectorAll<HTMLSelectElement>('select.style')].map((s) => s.value);
     names.innerHTML = '';
-    for (let i = 0; i < n; i++)
+    const defaultName = (i: number) => (fleet() ? FLEET_NAMES[i]! : `Player ${i + 1}`);
+    const isDefault = (v: string | undefined) => v === undefined || /^Player \d$/.test(v) || FLEET_NAMES.includes(v);
+    (box.querySelector('#ports-row') as HTMLElement).hidden = !PROTOTYPE_MAPS[mapSel.value]!.layouts;
+    for (let i = 0; i < n; i++) {
+      if (fleet() && i % 2 === 0) names.appendChild(h(`<div class="team-label">Team ${i / 2 + 1}</div>`));
       names.appendChild(
-        h(`<div class="row"><span class="sw" style="--c:${PLAYER_COLOURS[i]}"></span><input type="text" value="${esc(old[i] ?? `Player ${i + 1}`)}" aria-label="Player ${i + 1} name">
+        h(`<div class="row"><span class="sw" style="--c:${(fleet() ? FLEET_COLOURS : PLAYER_COLOURS)[i]}"></span><input type="text" value="${esc(isDefault(old[i]) ? defaultName(i) : old[i]!)}" aria-label="Ship ${i + 1} name">
           <select class="btn who" aria-label="Player ${i + 1} is played by">${WHO.map(([v, label]) => `<option value="${v}" ${oldWho[i] === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
           <select class="btn style" aria-label="Player ${i + 1} computer personality" ${oldWho[i] && oldWho[i] !== 'human' ? '' : 'hidden'}>${STYLE_NAMES.map(([v, label]) => `<option value="${v}" ${oldStyle[i] === v ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`),
       );
+    }
   };
   draw();
+  fleetBox.onchange = () => {
+    n = fleet() ? Math.max(4, n + (n % 2)) : Math.min(4, n);
+    draw();
+  };
+  mapSel.onchange = draw;
   // The personality choice only matters for a computer player.
   names.onchange = (e) => {
     const sel = e.target as HTMLSelectElement;
     if (sel.classList.contains('who')) (sel.nextElementSibling as HTMLSelectElement).hidden = sel.value === 'human';
   };
-  box.querySelector<HTMLElement>('#add')!.onclick = () => ((n = Math.min(4, n + 1)), draw());
-  box.querySelector<HTMLElement>('#del')!.onclick = () => ((n = Math.max(1, n - 1)), draw());
+  // One player or team at a time: up to 4 players, or 2–4 teams of two (at most 8 ships).
+  box.querySelector<HTMLElement>('#add')!.onclick = () => ((n = fleet() ? Math.min(MAX_SHIPS, n + 2) : Math.min(4, n + 1)), draw());
+  box.querySelector<HTMLElement>('#del')!.onclick = () => ((n = fleet() ? Math.max(4, n - 2) : Math.max(1, n - 1)), draw());
   box.querySelector<HTMLElement>('#go')!.onclick = () => {
     const players = [...names.querySelectorAll('input')].map((i, k) => ({ name: i.value.trim() || `Player ${k + 1}` }));
     const safe = box.querySelector<HTMLInputElement>('#safe')!.checked;
     const mapId = box.querySelector<HTMLSelectElement>('#map')!.value;
-    const room = PROTOTYPE_MAPS[mapId]!.ports.length;
-    if (players.length > room) {
-      toast(`${PROTOTYPE_MAPS[mapId]!.name} has ports for ${room} players`);
+    const ports = box.querySelector<HTMLSelectElement>('#ports')!.value as PortLayout;
+    let setup;
+    try {
+      setup = prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0, mapId, { ports, teamSize: fleet() ? 2 : 1 });
+    } catch (err) {
+      toast((err as Error).message);
       return;
     }
     localStorage.setItem(MAP_KEY, mapId);
+    localStorage.setItem(PORTS_KEY, ports);
+    localStorage.setItem(FLEET_KEY, fleet() ? '1' : '0');
     Session.clear();
     const who = [...names.querySelectorAll<HTMLSelectElement>('select.who')].map((sel) => sel.value);
     const style = [...names.querySelectorAll<HTMLSelectElement>('select.style')].map((sel) => sel.value as Personality);
     const ai = who.flatMap((w, k) => (w === 'human' ? [] : [`P${k + 1}`]));
     const levels = Object.fromEntries(who.flatMap((w, k) => (w === 'human' ? [] : [[`P${k + 1}`, w as AiLevel]])));
     const styles = Object.fromEntries(who.flatMap((w, k) => (w === 'human' ? [] : [[`P${k + 1}`, style[k] as Personality]])));
-    void begin(new Session(prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0, mapId), safe, [], ai, levels, styles));
+    void begin(new Session(setup, safe, [], ai, levels, styles));
   };
   const resume = box.querySelector<HTMLElement>('#resume');
   if (resume && saved) resume.onclick = () => void begin(saved);
@@ -181,7 +219,7 @@ let beginning = 0;
 async function begin(s: Session) {
   const mine = ++beginning;
   // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
-  const seatColours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, PLAYER_COLOURS[i]!]));
+  const seatColours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, seatColour(s.setup.seats, i)]));
   const ports = Object.fromEntries(s.setup.seats.map((seat) => [hexKey(seat.homePort), seatColours[seat.player]!]));
   // The board: the printed art if the map has it (spawn points and ports drawn over it), or else drawn from the map data.
   const [pictures, board] = await Promise.all([
@@ -346,7 +384,7 @@ function renderShipBoard() {
         b.innerHTML = `<span class="init">${cards.get(id)?.initiative ?? ''}</span>${
           top ? `<span class="stack-top" data-slot="${stackKey(key)}" style="${bandStyle(row, top)}"><span class="init">${cards.get(top)?.initiative ?? ''}</span></span>` : ''
         }`;
-        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ' = Full Sail' : ''}` : describeBand(id, row);
+        b.title = top ? `${describeBand(id, row)} + ${describeBand(top, row)}${row === 'sail' ? ` = ${SAIL_LABEL[STACKED_SAIL[cards.get(id)!.sail]!]}` : ''}` : describeBand(id, row);
         if (programmable)
           dragSource(
             b,
@@ -429,7 +467,7 @@ function renderHand() {
   const discarding = legal.some((a) => a.type === 'discard');
   const hand = ship.hand;
   const placed = Object.keys(ship.program).length;
-  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap cards to discard</b> (${hand.length})` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail)`}</div>`;
+  el.innerHTML = `<div class="hand-info">${discarding ? `<b>Hand over the limit: tap cards to discard</b> (${hand.length})` : `Hand ${hand.length} · placed ${placed} · drag a card onto a slot (or tap the card, then the slot); a card already there comes back · tap a placed card to take it back, or drag it to another slot to swap · two Steer cards can share a slot (their turns add up), and so can two Half Sails (= Full Sail), two Row Ahead 1 (= Row Ahead 2) or two Row Back 1 (= Row Back 2)`}</div>`;
   const W = el.clientWidth || 600, H = el.clientHeight || 200;
   const n = hand.length;
   // A big hand shows a window of cards spread out; the others bunch up at the sides, with ‹ › to move the window.
@@ -726,14 +764,14 @@ const MOVE_COLOUR = { sail: '#ffffff', row: '#ffe08a', push: '#ff9a3c', current:
 const MOVE_WORD = { sail: 'sails', row: 'rows', push: '💥 pushed', current: '🌊 current', drift: '🌬 drifts' } as const;
 const ORDER_WORD: Record<string, string> = {
   none: 'No Sail', half: 'Half Sail', full: 'Full Sail', anchor: 'Anchor', rowAhead: 'Row Ahead', rowBack: 'Row Back',
-  rowAhead2: 'Row Ahead 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
+  rowAhead2: 'Row Ahead 2', rowBack2: 'Row Back 2', rowAheadPort: 'Row Ahead to port', rowAheadStbd: 'Row Ahead to starboard', rowBackPort: 'Row Back to port', rowBackStbd: 'Row Back to starboard',
 };
 /** Where each rowing order takes her, in words (§6.1): she keeps her heading. */
 const ROW_WAY: Record<string, string> = {
-  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
+  rowAhead: 'forwards', rowBack: 'backwards', rowAhead2: 'forwards', rowBack2: 'backwards', rowAheadPort: 'forwards and to port', rowAheadStbd: 'forwards and to starboard',
   rowBackPort: 'backwards and to port', rowBackStbd: 'backwards and to starboard',
 };
-const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
+const STOP_WORD: Record<string, string> = { cliff: 'cliff', beach: 'land', sandBar: 'a sand bar', wallReef: 'wall reef', ship: 'a ship in the way', anchored: 'an anchored ship', edge: 'map edge', stuck: 'stranded' };
 const turnWord = (from: Direction, to: Direction) => {
   const d = (to - from + 6) % 6;
   return d === 0 ? 'no turn (they cancel out)' : d === 3 ? '↻ 180°' : d < 3 ? `↻ ${d * 60}° starboard` : `↺ ${(6 - d) * 60}° port`;
@@ -1148,7 +1186,7 @@ function beatWhy(beat: Beat, before: BoardSnapshot): string {
       const moved = beat.events.filter((e) => e.type === 'ShipMoved' && e.ship === set.ship).length;
       const stop = beat.events.find((e) => e.type === 'ShipStopped' && e.ship === set.ship) as Extract<GameEvent, { type: 'ShipStopped' }> | undefined;
       const stopped = stop ? ` She was stopped by ${STOP_WORD[stop.by] ?? stop.by} after ${moved} hex${moved === 1 ? '' : 'es'} (§3.2.0).` : '';
-      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
+      if (ROW_WAY[set.order]) return `Rowing ignores the wind and doesn't turn her: ${set.order === 'rowAhead2' || set.order === 'rowBack2' ? '2 hexes' : '1 hex'} ${ROW_WAY[set.order]} (§6.1).${stopped}`;
       if (set.order === 'anchor') return "Anchor: she doesn't move, and nothing can move her this Part (§6.1).";
       if (set.order === 'none') return "No Sail card in this Part's Move slot: she doesn't sail (§6.1).";
       const card = S().setup.weatherCards.find((w) => w.id === before.weather);

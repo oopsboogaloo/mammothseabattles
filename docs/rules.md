@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.156**
+> Status: **Draft v0.157**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -154,6 +154,7 @@ and **death reefs sink any ship that enters them, however she got there**.
 | **Sandbank** | Yellow sand patterns over water | **As beach land**, except at **High tide**, when it's **water** |
 | **Underwater reef** | Pale green stripes | **Water**, except at **Low tide**, when it's **as beach land** (sand) |
 | **Death reef** | Rocky hex with a **skull** icon | **Kills any ship that enters it** (sinks) |
+| **Sand bar** *(v0.157)* | Dotted yellow sand along a **hex edge** | **As a sandbank, along the edge**: at **Mid and Low tide** it **stops you** at the edge (no damage); at **High tide** ships cross it |
 | **Wall reef** | Spiky reef along a **hex edge** | **Blocks** movement across that edge; trying to cross = **stopped + 2 DD**. Does **not** block cannon fire |
 | **Storm** *(provisional)* | Dark cloud with lightning | **3 DD** to a ship in it at the **end of a Part**. Something bad; may change |
 | **Rough water** | Red/purple churning water | Passable; **1 DD** to a ship that is in it at the **end of a Part** (after wind drift) *(was 2 DD; designer, v0.148)* |
@@ -240,8 +241,9 @@ The board also works as the turn-sequence reminder, printing Currents and Wind d
   laid on top of the first. **Action** slots take one card.
   - **Two Steer cards**: their turns **add up** (two Ease Port = 120° to port; Ease Port + Hard to Starboard = 60° to starboard;
     Ease Port + Ease Starboard = no turn). The ship turns once, by the total, in the Steer phase.
-  - **Two Half Sails** = **Full Sail**. No other pair goes in a Sail slot (no Half + Full, no Row or Anchor pairs).
-    A stacked Full Sail moves at the **lower** of its two cards' initiative numbers (§5.3).
+  - **Two Half Sails** = **Full Sail**; **two Row Ahead 1** = **Row Ahead 2**; **two Row Back 1** = **Row Back 2** *(v0.157)*. No other pair
+    goes in a Sail slot (no Half + Full, no Anchor or mixed Row pairs). A stacked pair moves at the **lower** of its two cards'
+    initiative numbers (§5.3). Row Back 2 is 2 hexes straight astern, whatever the wind.
   - **Ship damage** in a stacked slot loses **both** cards (§7.3).
   - Stacking uses up cards: a slot with two cards is one slot fewer filled elsewhere.
 
@@ -346,6 +348,9 @@ Notes: the Gale card is spelled "GAIL" on the current artwork. **DD = Damage Die
 
 ## 4. Setup
 1. Build the map together (§3.1.1): main boards, then one **port tile** per player or team on the outer edge. Place spawn points and wreck tokens (scenario).
+   **Port layouts** *(designer, v0.157)*, ports always **at least 3 hexes apart**: **opposite** (as far apart as possible), **near** (as close
+   together as allowed), or **random**. A port tile may be turned or flipped to fit the edge. With **two ships per team**, the team's
+   first ship starts in its port and the second in the hex in front of it ❓.
 2. Spawn the starting treasures (§8.2.1).
 3. Each player: ship board, **Captain + 3 random crew** *(was 2; designer, v0.152: one more card a turn to help navigation)*, ship **in her home port** with **sail down (No Sail)**, **heading of her choice**.
 4. Weather board filled; current card and the next one face up.
@@ -1051,11 +1056,8 @@ the change log. ❓ in a rule section marks my reading of an answer, to confirm.
 _None: all prototype questions are answered (apart from the designer's diagrams and card lists, see Designer to-do)._
 
 ### B. Needed for a full game
-- **Q72 Maelstrom** (board 1, the triple ring round the corner of three hexes, marked 3): what does it do? The digital board 1 treats it
-  as a 3-hex rotor (anticlockwise, single step) turning ships **180°** as marked. Alternatives: 120° like the small 3-hex ring, or triple
-  strength (3 steps). ❓
-- **Q73 Sand trails** (board 1): the dotted yellow sand along some hex edges (e.g. from the sandbank in the north-west, and below the death
-  reef at the top): scenery, or something that blocks movement like a wall reef? The digital board 1 treats them as scenery. ❓
+- ~~Q72 Maelstrom~~ → a 3-hex rotor (single step) turning ships **180°**, as marked (designer, v0.157).
+- ~~Q73 Sand trails~~ → **sand bars**: they block the edge at Mid and Low tide (§3.2.0; designer, v0.157).
 1. **Q43 Deathmatch / Capture the Flag**: scoring, end condition, flag rules. *(Designer: TBD.)*
 - ~~Q50 wreck placement; Q18 / Q3c board construction~~ → answered (§3.1.1, §8.2.4): 37-hex main boards, joined however players agree; the port
   hex is the port tile's only sea hex and shelters ships from the weather; the printed town is scenery; spawn points and wrecks placed by
@@ -1090,6 +1092,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.157 — Designer: Q72 the maelstrom turns 180° (as marked); Q73 sand trails are **sand bars** (§3.2.0), blocking their edge at Mid and Low tide; §3.4 two Row Ahead 1 = Row Ahead 2 and two Row Back 1 = Row Back 2; §5 port layouts (opposite, near, random; ports 3+ hexes apart); two ships per team in the prototype (§8.6), the second ship starting in front of the port (❓ assumed).
 - v0.156 — §7.2 gentler damage die (designer): 6–7 now 1 Ship or 1 Crew, 8–9 now 1 + 1, 10–11 now 2 Ship or 2 Crew; average 0.7 of each per DD (was 0.9). Saved games keep their die.
 - v0.155 — §7.2 chaining criticals kept: one DD can very rarely sink a healthy ship (7+ Ship damage about 1 in 11,800); designer accepts it as rare. Board 1 open questions Q72 (maelstrom) and Q73 (sand trails).
 - v0.154 — §6.1 new rowing orders (designer): **Row Ahead 2**, and **Row Ahead / Row Back to Port / Starboard** (1 hex diagonally,

@@ -149,6 +149,25 @@ describe('stacking two cards in a slot (rules §3.4, v0.153)', () => {
     expect(viewShip(s, 'B', s.ships['A-ship']!).program).toEqual({ steer1: easePort(0), 'steer1+': easePort(1), 'steer2+': HIDDEN });
   });
 
+  it('two Row Ahead 1 make Row Ahead 2, two Row Back 1 make Row Back 2 (v0.157); other rows don\'t stack', () => {
+    const s = start();
+    const ra = (n: number) => find({ sail: 'rowAhead' }, n);
+    const rb = (n: number) => find({ sail: 'rowBack' }, n);
+    give(s, ra(0), ra(1), rb(0), rb(1));
+    const a = s.ships['A-ship']!;
+    a.program = { sail1: ra(0) };
+    expect(canStack(s, a, 'sail1', ra(1), DEFAULT_CONFIG)).toBe(true);
+    expect(canStack(s, a, 'sail1', rb(0), DEFAULT_CONFIG)).toBe(false);
+    a.program = { sail1: rb(0), 'sail1+': rb(1) };
+    const events = run(s, (m) => moveShip(m, a));
+    expect(events[0]).toMatchObject({ type: 'SailSet', order: 'rowBack2' });
+    expect(distance(O, a.pos)).toBe(2);
+    expect(a.heading).toBe(N);
+    a.program = { sail1: ra(0), 'sail1+': ra(1) };
+    run(s, (m) => moveShip(m, a));
+    expect(a.pos).toEqual(O);
+  });
+
   it('Ship damage in a stacked slot loses both cards (rules §7.3)', () => {
     const s = start();
     give(s, easePort(0), easePort(1));

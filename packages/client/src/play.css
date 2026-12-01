@@ -129,3 +129,4 @@
 #replay .rp-tick.done { background: rgba(243,231,204,.6); }
 #replay .rp-tick.now { background: var(--gold); box-shadow: 0 0 0 2px #fff; }
 .rp-label { background: rgba(20,14,10,.82); color: #fff; font-weight: 700; font-size: max(11px, calc(1.25 * var(--u))); padding: .15em .5em; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -100%); pointer-events: none; }
+#screen .team-label { font: 700 14px var(--serif); color: #4a2f17; margin: 8px 0 -2px; }

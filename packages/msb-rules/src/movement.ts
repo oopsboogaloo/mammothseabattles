@@ -11,6 +11,7 @@ import type { RulesConfig } from './config';
 import type { GameEvent, MoveCause, StopReason } from './events';
 import { sailDirection, sailMove, type Part, type SailLevel } from './sailing';
 import type { GameState, MapCave, Ship } from './state';
+import { STACKED_SAIL } from './programming';
 import { takeDamage } from './take-damage';
 import { isLand } from './map';
 import { sinkShip } from './sinking';
@@ -38,6 +39,11 @@ function edgeMatches(edge: { hex: string; side: Direction }, from: Hex, dir: Dir
 /** §3.2.0: a wall reef along the edge between `from` and its neighbour in `dir`. */
 export function wallReefBetween(state: GameState, from: Hex, dir: Direction): boolean {
   return (state.setup.map.wallReefs ?? []).some((e) => edgeMatches(e, from, dir));
+}
+
+/** §3.2.0 (v0.157): a sand bar along the edge between `from` and its neighbour in `dir`. */
+export function sandBarBetween(state: GameState, from: Hex, dir: Direction): boolean {
+  return (state.setup.map.sandBars ?? []).some((e) => edgeMatches(e, from, dir));
 }
 
 /** §3.2.2: the cave whose mouth a ship crosses when she moves from `from` in `dir` into the island. */
@@ -100,6 +106,8 @@ export function stepShip(m: MoveContext, ship: Ship, dir: Direction, cause: Move
     damage(m, ship, config.dd.wallReef, 'wallReef');
     return ship.status === 'afloat' ? stop(m, ship, 'wallReef', neighbor(from, dir)) : 'sunk';
   }
+  // A sand bar blocks the edge like beach land, except at High tide (§3.2.0, v0.157).
+  if (sandBarBetween(state, from, dir) && isLand('sandbank', tide(state.weather))) return stop(m, ship, 'sandBar', neighbor(from, dir));
   const cave = caveEntered(state, from, dir);
   if (cave) return throughCave(m, ship, cave, cause);
 
@@ -196,6 +204,7 @@ export const ROW_STEPS: Readonly<Partial<Record<SailOrder, readonly number[]>>> 
   rowAhead: [0],
   rowBack: [3],
   rowAhead2: [0, 0],
+  rowBack2: [3, 3],
   rowAheadPort: [-1],
   rowAheadStbd: [1],
   rowBackPort: [-2],
@@ -225,8 +234,8 @@ export function moveShip(m: MoveContext, ship: Ship): void {
   const { state, config, part } = m;
   if (ship.stuck || ship.refitting) return;
   const cards = cardsInSlot(state, ship, `sail${part}`);
-  // Two Half Sails stacked make Full Sail (§3.4, v0.153).
-  const order = cards.length === 2 ? 'full' : cards[0]?.sail;
+  // Two of the same Sail order stacked make the bigger one (§3.4): Half + Half = Full, Row + Row = Row 2.
+  const order = cards.length === 2 ? STACKED_SAIL[cards[0]!.sail] : cards[0]?.sail;
   const sail: SailLevel = order === 'half' || order === 'full' ? order : 'none';
   ship.sail = sail;
   ship.anchored = order === 'anchor';
