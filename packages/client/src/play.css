@@ -1,6 +1,6 @@
 /* Hot-seat prototype additions to the layout A styles (style.css). */
 #screen { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(#2c2018, #120c08); color: #f3e7cc; }
-#screen .card-panel { background: linear-gradient(#f3e7cc, #e7d4ab); color: var(--ink); border-radius: calc(1.6 * var(--u)); padding: calc(3 * var(--u)); min-width: min(560px, 92vw); max-width: 92vw; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#screen .card-panel { background: linear-gradient(#f3e7cc, #e7d4ab); color: var(--ink); border-radius: calc(1.6 * var(--u)); padding: calc(3 * var(--u)); min-width: min(560px, 92vw); max-width: 92vw; max-height: 94vh; overflow-y: auto; box-sizing: border-box; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
 #screen h1 { font: 800 max(26px, calc(4 * var(--u))) / 1.1 var(--serif); margin: 0 0 .4em; }
 #screen h2 { font: 700 max(20px, calc(2.8 * var(--u))) / 1.2 var(--serif); margin: 0 0 .5em; }
 #screen p { font-size: max(15px, calc(1.8 * var(--u))); line-height: 1.4; }

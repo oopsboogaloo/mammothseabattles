@@ -33,7 +33,7 @@ import {
   type Slot,
   type SlotRow,
 } from '@msb/msb-rules';
-import { MAX_SHIPS, PROTOTYPE_MAPS, prototypeSetup, type PortLayout } from '@msb/msb-data';
+import { MAX_SHIPS, PROTOTYPE_MAPS, TEAM_SIZES, prototypeSetup, type PortLayout, type TeamSize } from '@msb/msb-data';
 import type { AiLevel, Personality } from '@msb/msb-ai';
 import { askAi } from './ai';
 import { ACTION_LABEL, SAIL_LABEL, STEER_LABEL, TIDES, cardArt as printedCardArt, weatherArt } from './data/content';
@@ -43,9 +43,15 @@ import { PLAYER_COLOURS } from './game';
 /** Ship colours with two ships per team (designer, v0.157), in pairs: blue + green, red + yellow, purple + orange, white + black. */
 const FLEET_COLOURS = ['#1f5fbf', '#2e8b57', '#c8102e', '#e0a100', '#7b3fa0', '#e06a1b', '#f2f2f2', '#222222'];
 const FLEET_NAMES = ['Blue', 'Green', 'Red', 'Yellow', 'Purple', 'Orange', 'White', 'Black'];
-/** A game's ship colours, by seat: teams of two use the paired fleet colours. */
-const seatColour = (seats: readonly { team: string }[], i: number) =>
-  (seats.some((x, j) => j !== i && x.team === seats[i]!.team) ? FLEET_COLOURS : PLAYER_COLOURS)[i]!;
+/** Teams of three or four (two teams, v0.161): cool colours against warm ones, as indexes into FLEET_COLOURS. */
+const BIG_TEAMS = [[0, 1, 4, 6], [2, 3, 5, 7]];
+/** The fleet colour for ship `i` on the start list, with teams of `size`: teams of two in pairs, bigger teams cool against warm. */
+const fleetIndex = (size: number, i: number) => (size <= 2 ? i : BIG_TEAMS[Math.floor(i / size)]![i % size]!);
+/** A game's ship colours, by seat: ships on teams use the fleet colours. */
+const seatColour = (seats: readonly { team: string }[], i: number) => {
+  const team = seats.filter((x) => x.team === seats[i]!.team);
+  return team.length === 1 ? PLAYER_COLOURS[i]! : FLEET_COLOURS[fleetIndex(team.length, i)]!;
+};
 import { PRINTED_MAPS, drawBoard, drawPrintedBoard } from './board-art';
 import { Session } from './session';
 import { POINT_COLOUR, POINT_NAME, sailRose } from './sail-rose';
@@ -126,7 +132,14 @@ const hideScreen = () => ($('#screen').hidden = true);
 
 /** The port layout and team choice last used on this device. */
 const PORTS_KEY = 'msb-ports';
-const FLEET_KEY = 'msb-fleet';
+/** Ships per team (v0.161; a new key: the old 'msb-fleet' held 1 for two ships per team, 0 for none). */
+const FLEET_KEY = 'msb-team-size';
+/** The ships per team last chosen on this device (1 if never, or not a size the game offers). */
+const savedTeamSize = (): TeamSize => {
+  // Before v0.161 the choice was a checkbox: 'msb-fleet' = '1' meant two ships per team.
+  const k = Number(localStorage.getItem(FLEET_KEY) ?? (localStorage.getItem('msb-fleet') === '1' ? 2 : 1));
+  return TEAM_SIZES.includes(k as TeamSize) ? (k as TeamSize) : 1;
+};
 const PORT_LAYOUTS: readonly [PortLayout, string][] = [
   ['opposite', 'Opposite: as far apart as possible'],
   ['near', 'Near: close together (at least 3 hexes apart)'],
@@ -143,32 +156,36 @@ function startScreen() {
   viewer = null;
   const saved = Session.load();
   const box = screen(`<h1>Mammoth Sea Battles</h1>
-    <p>Hot-seat prototype: 2–4 players share this device, one ship each, or 2–4 teams of two ships. <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
-    <label class="row"><input type="checkbox" id="fleet" ${localStorage.getItem(FLEET_KEY) === '1' ? 'checked' : ''}> Two ships per team (each team shares a port; one player can sail both)</label>
+    <p>Hot-seat prototype: 2–4 players share this device, one ship each, or teams of 2–4 ships (at most ${MAX_SHIPS} ships). <b>1 player</b> is the <b>Solo Challenge</b>: bring home as much treasure as you can in 14 turns${bestScore() === undefined ? '' : ` (your best: ${bestScore()})`}.</p>
+    <label class="row">Ships per team <select class="btn" id="fleet">${TEAM_SIZES.map((k) => `<option value="${k}" ${k === savedTeamSize() ? 'selected' : ''}>${k === 1 ? '1 (every ship for herself)' : `${k} (a shared port)`}</option>`).join('')}</select></label>
     <div id="names"></div>
     <div class="row"><button class="btn" id="add">+ Add</button><button class="btn" id="del">− Remove</button></div>
     <label class="row">Map <select class="btn" id="map">${Object.entries(PROTOTYPE_MAPS).map(([id, m]) => `<option value="${id}" ${id === chosenMap() ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <label class="row" id="ports-row">Ports <select class="btn" id="ports">${PORT_LAYOUTS.map(([v, label]) => `<option value="${v}" ${v === (localStorage.getItem(PORTS_KEY) ?? 'opposite') ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     <label class="row"><input type="checkbox" id="safe"> Safe edge (optional rule: the map edge stops ships instead of sinking them)</label>
     <div class="row"><button class="btn primary big" id="go">Start new game</button>${saved ? '<button class="btn big" id="resume">Resume saved game</button>' : ''}</div>`);
-  const fleetBox = box.querySelector<HTMLInputElement>('#fleet')!;
+  const fleetBox = box.querySelector<HTMLSelectElement>('#fleet')!;
   const mapSel = box.querySelector<HTMLSelectElement>('#map')!;
-  const fleet = () => fleetBox.checked;
-  // Ships on the list: with teams, two per team.
-  let n = fleet() ? 4 : 2;
+  /** Ships per team (1: no teams). */
+  const size = () => Number(fleetBox.value) as TeamSize;
+  const fleet = () => size() > 1;
+  // How many teams fit: at most 8 ships, and the map's port count.
+  const maxShips = () => (fleet() ? Math.min(Math.floor(MAX_SHIPS / size()), PROTOTYPE_MAPS[mapSel.value]!.maxTeams) * size() : 4);
+  // Ships on the list: with teams, two teams to start with.
+  let n = fleet() ? 2 * size() : 2;
   const names = box.querySelector<HTMLElement>('#names')!;
   const draw = () => {
     const old = [...names.querySelectorAll('input')].map((i) => i.value);
     const oldWho = [...names.querySelectorAll<HTMLSelectElement>('select.who')].map((s) => s.value);
     const oldStyle = [...names.querySelectorAll<HTMLSelectElement>('select.style')].map((s) => s.value);
     names.innerHTML = '';
-    const defaultName = (i: number) => (fleet() ? FLEET_NAMES[i]! : `Player ${i + 1}`);
+    const defaultName = (i: number) => (fleet() ? FLEET_NAMES[fleetIndex(size(), i)]! : `Player ${i + 1}`);
     const isDefault = (v: string | undefined) => v === undefined || /^Player \d$/.test(v) || FLEET_NAMES.includes(v);
     (box.querySelector('#ports-row') as HTMLElement).hidden = !PROTOTYPE_MAPS[mapSel.value]!.layouts;
     for (let i = 0; i < n; i++) {
-      if (fleet() && i % 2 === 0) names.appendChild(h(`<div class="team-label">Team ${i / 2 + 1}</div>`));
+      if (fleet() && i % size() === 0) names.appendChild(h(`<div class="team-label">Team ${i / size() + 1}</div>`));
       names.appendChild(
-        h(`<div class="row"><span class="sw" style="--c:${(fleet() ? FLEET_COLOURS : PLAYER_COLOURS)[i]}"></span><input type="text" value="${esc(isDefault(old[i]) ? defaultName(i) : old[i]!)}" aria-label="Ship ${i + 1} name">
+        h(`<div class="row"><span class="sw" style="--c:${fleet() ? FLEET_COLOURS[fleetIndex(size(), i)] : PLAYER_COLOURS[i]}"></span><input type="text" value="${esc(isDefault(old[i]) ? defaultName(i) : old[i]!)}" aria-label="Ship ${i + 1} name">
           <select class="btn who" aria-label="Player ${i + 1} is played by">${WHO.map(([v, label]) => `<option value="${v}" ${oldWho[i] === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
           <select class="btn style" aria-label="Player ${i + 1} computer personality" ${oldWho[i] && oldWho[i] !== 'human' ? '' : 'hidden'}>${STYLE_NAMES.map(([v, label]) => `<option value="${v}" ${oldStyle[i] === v ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`),
       );
@@ -176,18 +193,22 @@ function startScreen() {
   };
   draw();
   fleetBox.onchange = () => {
-    n = fleet() ? Math.max(4, n + (n % 2)) : Math.min(4, n);
+    // A new team size starts with two teams.
+    n = fleet() ? 2 * size() : Math.min(4, n);
     draw();
   };
-  mapSel.onchange = draw;
+  mapSel.onchange = () => {
+    n = Math.min(n, maxShips());
+    draw();
+  };
   // The personality choice only matters for a computer player.
   names.onchange = (e) => {
     const sel = e.target as HTMLSelectElement;
     if (sel.classList.contains('who')) (sel.nextElementSibling as HTMLSelectElement).hidden = sel.value === 'human';
   };
-  // One player or team at a time: up to 4 players, or 2–4 teams of two (at most 8 ships).
-  box.querySelector<HTMLElement>('#add')!.onclick = () => ((n = fleet() ? Math.min(MAX_SHIPS, n + 2) : Math.min(4, n + 1)), draw());
-  box.querySelector<HTMLElement>('#del')!.onclick = () => ((n = fleet() ? Math.max(4, n - 2) : Math.max(1, n - 1)), draw());
+  // One player or team at a time: up to 4 players, or 2+ teams (at most 8 ships).
+  box.querySelector<HTMLElement>('#add')!.onclick = () => ((n = fleet() ? Math.min(maxShips(), n + size()) : Math.min(4, n + 1)), draw());
+  box.querySelector<HTMLElement>('#del')!.onclick = () => ((n = fleet() ? Math.max(2 * size(), n - size()) : Math.max(1, n - 1)), draw());
   box.querySelector<HTMLElement>('#go')!.onclick = () => {
     const players = [...names.querySelectorAll('input')].map((i, k) => ({ name: i.value.trim() || `Player ${k + 1}` }));
     const safe = box.querySelector<HTMLInputElement>('#safe')!.checked;
@@ -195,14 +216,14 @@ function startScreen() {
     const ports = box.querySelector<HTMLSelectElement>('#ports')!.value as PortLayout;
     let setup;
     try {
-      setup = prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0, mapId, { ports, teamSize: fleet() ? 2 : 1 });
+      setup = prototypeSetup(players, (Date.now() % 1_000_000_007) >>> 0, mapId, { ports, teamSize: size() });
     } catch (err) {
       toast((err as Error).message);
       return;
     }
     localStorage.setItem(MAP_KEY, mapId);
     localStorage.setItem(PORTS_KEY, ports);
-    localStorage.setItem(FLEET_KEY, fleet() ? '1' : '0');
+    localStorage.setItem(FLEET_KEY, String(size()));
     Session.clear();
     const who = [...names.querySelectorAll<HTMLSelectElement>('select.who')].map((sel) => sel.value);
     const style = [...names.querySelectorAll<HTMLSelectElement>('select.style')].map((sel) => sel.value as Personality);
@@ -222,7 +243,7 @@ async function begin(s: Session) {
   const mine = ++beginning;
   // Draw every card from its orders now (a change to the card list shows at once), so a hand never shows blank cards.
   const seatColours = Object.fromEntries(s.setup.seats.map((seat, i) => [seat.player, seatColour(s.setup.seats, i)]));
-  // One home port per team: its first ship's (a team's second ship only starts next to it, rules §8.6).
+  // One home port per team: its first ship's (the team's other ships only start near it, rules §4).
   const ports = Object.fromEntries(
     s.setup.seats.filter((seat, i) => s.setup.seats.findIndex((x) => x.team === seat.team) === i).map((seat) => [hexKey(seat.homePort), seatColours[seat.player]!]),
   );
