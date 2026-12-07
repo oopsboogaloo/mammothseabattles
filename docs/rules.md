@@ -3,7 +3,7 @@
 > Working spec, built up incrementally. This is the precise source of truth for
 > the online version; player-facing instructions will be written from it later.
 >
-> Status: **Draft v0.161**
+> Status: **Draft v0.162**
 
 ## 1. Overview
 A pirate sea battle and race game between crews of **anthropomorphic mammoth and
@@ -801,6 +801,9 @@ For the physical game this could be a **custom d12 with icons**; online it's a l
 - **Searching** happens during **Upkeep**: a ship that **ends the turn on** a wreck (sea), or **next to** it if the wreck is on land,
   searches it and draws a **wreck card**.
 - The wreck token is **removed once searched**.
+- **Physical component** *(designer, v0.162)*: a **clear acrylic hex tile** with the wreck printed lightly on it (an outline or a corner
+  icon, like RoboRally's clear flag markers), so the **board shows through** (currents, reefs, arrows stay readable) and **ships sail
+  over it and stop on it**, standing on top as on any hex.
 - **Core game / prototype:** searching a wreck gives **a crew card** (from the crew deck). A meaningful reward.
 - **With the equipment add-on:** a wreck gives at random either a crew card or an equipment card.
 - **Wreck deck (eventually):** like Monopoly's Chance cards, **mostly good, lots of variety**: e.g. repair, heal, crew, equipment,
@@ -1102,6 +1105,7 @@ _None: all prototype questions are answered (apart from the designer's diagrams 
 
 ## Change log
 - v0.1 — skeleton created.
+- v0.162 — Designer: §7.9 wreck tokens are **clear acrylic hex tiles** with the wreck printed lightly, so the board shows through and ships stand on them.
 - v0.161 — Designer: §4 / §8.6 teams of **3 or 4 ships** in the prototype (at most 8 ships, so two teams); the third and fourth ships start in the nearest open sea to the port (❓ assumed).
 - v0.160 — Designer: §3.4 **any two Row cards stack**, rowed in turn, bottom card first (replaces v0.157's Row + Row = Row 2 / Row Back 2). The computer players now stack cards too.
 - v0.159 — Designer: §3.4 **Anchor + a move** stack in a Sail slot: she moves, then drops anchor for the rest of the Part (no currents, drift or pushing), and still steers.
