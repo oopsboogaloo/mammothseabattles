@@ -29,7 +29,7 @@ cannons roar. Plans go wrong. That's the fun.
 | Weather board + weather cards | Wind, weather and tides |
 | Treasure tokens + treasure map deck (1–9) | Where treasure appears |
 | Spawn point tokens (1–9) | Treasure locations on the map |
-| Shipwreck tokens | Searchable wrecks |
+| Shipwreck tiles (clear acrylic hexes) | Searchable wrecks; the board shows through and ships stand on them |
 | Damage markers | Block slots on your ship board |
 | 12-sided damage dice | Damage |
 
